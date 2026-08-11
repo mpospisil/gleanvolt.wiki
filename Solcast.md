@@ -1,0 +1,95 @@
+# Solcast
+
+[Solcast](https://solcast.com/) is a commercial service that forecasts how much your specific roof
+will generate. It is optional — and it is the one part of this otherwise entirely local system that
+talks to the internet.
+
+## Do you need an account?
+
+Only if you want the **`Forecasted` charge mode**. That mode replaces the simple "wait until the home
+battery is full" gate with a forecast-driven plan for the day, so the car can start charging well
+before the battery fills — because the plan knows the sun is still coming.
+
+| Without Solcast | With Solcast |
+|---|---|
+| `Off`, `Solar` and `FastNoBattery` all work normally. The worker logs a warning at startup and skips forecast refreshes. Nothing else is affected. | `Forecasted` becomes usable, along with the day-plan sensors: day outlook, charge window, EV energy budget, projected shortfall, required SOC floor, tomorrow's forecast and forecast accuracy. |
+
+So: skip it entirely if you only ever want surplus-following behaviour. Set it up when you want the
+controller to plan the day rather than react to it.
+
+## Creating the account
+
+Solcast offers a free tier aimed at home users — usually called the hobbyist or home-user plan. The
+sign-up produces the two values the controller needs.
+
+**1. Register at solcast.com.** Pick the free home-user tier. Commercial plans exist and are not
+needed here.
+
+**2. Define your rooftop site.** Create a rooftop site describing your installation — location, panel
+tilt, azimuth (orientation), and installed capacity in kW. The forecast is only as good as these
+numbers, so take them from your actual installation rather than estimating.
+
+**3. Copy the resource id and API key.** The saved site has a **resource id** identifying that
+rooftop. Your **API key** comes from your account settings and is a secret — it is not site-specific
+and should never be committed.
+
+## Configuring it
+
+Non-secret settings live in `appsettings.json`. The API key never does.
+
+```jsonc
+"Solcast": {
+  "BaseUrl": "https://api.solcast.com.au/",
+  "ResourceId": "your-solcast-resource-id",  // rooftop site id
+  "RefreshInterval": "12:00:00"              // hh:mm:ss between refreshes
+}
+```
+
+In Docker, supply both through the environment:
+
+```bash
+SOLCAST_API_KEY=<your-api-key>
+SOLCAST_RESOURCE_ID=<your-rooftop-site-id>
+
+# or directly, using the config-section convention
+Solcast__ApiKey=<your-api-key>
+Solcast__ResourceId=<your-rooftop-site-id>
+```
+
+For local development there are two other routes: a gitignored `.env` in the repo root, which the
+worker loads on startup so it works from both `dotnet run` and the debugger, or .NET user-secrets:
+
+```bash
+cp .env.example .env
+# then edit .env:  Solcast__ApiKey=<your-api-key>
+
+# or, using user-secrets
+cd src/Solax.Worker
+dotnet user-secrets set "Solcast:ApiKey" "<your-api-key>"
+```
+
+A real environment variable always takes precedence over `.env`.
+
+## Quota — why the forecast is cached
+
+> [!WARNING]
+> **The free tier caps daily API calls.** This is why the forecast is cached locally and refreshed
+> only every **12 hours** by default. If you shorten `RefreshInterval`, keep it within your plan's
+> quota — check Solcast's current limits, which have changed over time. Exhausting the quota means
+> failed refreshes, not a broken controller, but the plan then runs on stale data.
+
+> [!NOTE]
+> **Don't share one key between dev and production.** A development machine and a deployed Pi polling
+> the same resource share a single daily quota and can exhaust it between them. If you run both
+> regularly, give them separate keys or accept that one will start failing its refreshes.
+
+## What happens when the internet is down
+
+The forecast refresh fails and is logged. The cached forecast continues to be used, and every other
+part of the controller — polling, surplus-following, charge control, the battery hold, session
+recording, Home Assistant — is unaffected, because none of them leave the LAN. This is the one
+dependency that can degrade, and it degrades to "yesterday's plan" rather than to a stopped service.
+
+---
+
+Previous: [MQTT](MQTT) · Next: [Troubleshooting](Troubleshooting)
