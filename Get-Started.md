@@ -77,10 +77,14 @@ docker stats --no-stream
 Leave the charge mode on `Off` until the telemetry looks right. That is the recommended way to
 confirm you are reading the correct registers before anything writes.
 
-## 5. Add the rest of the stack
+## 5. Add an interface
 
-A lone controller has no interface. To actually drive it you want Home Assistant and an MQTT broker
-alongside it — that is the [Full stack](Full-Stack) page.
+The container above polls and logs, but nothing yet lets you see or change anything. Two options,
+independent of each other — run either, or both:
+
+- **The controller's own web UI** — no broker, no Home Assistant, `Web__Enabled=true` and a
+  published port away. See [Configuration](Configuration).
+- **Home Assistant and an MQTT broker** alongside it — the [Full stack](Full-Stack) page.
 
 ---
 

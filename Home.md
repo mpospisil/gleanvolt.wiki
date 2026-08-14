@@ -18,8 +18,9 @@ then applies decision logic to route surplus household energy into the car and t
 Because nothing round-trips through a vendor cloud, control keeps working during an internet outage
 and the decision cycle runs at LAN speed rather than cloud latency.
 
-It runs unattended as a long-lived process. The reference installation is three Docker containers on
-a Raspberry Pi 3 B — the controller, Home Assistant, and an MQTT broker.
+It runs unattended as a long-lived process. The reference installation is Docker containers on a
+Raspberry Pi 3 B — the controller (with its own web UI) alone, or alongside Home Assistant and an
+MQTT broker. Both control surfaces are first-class; run either, both, or neither.
 
 ## Capabilities
 
@@ -28,6 +29,7 @@ a Raspberry Pi 3 B — the controller, Home Assistant, and an MQTT broker.
 - **Battery discharge hold** — stops the home battery serving house load, so the car charges from PV and grid while the battery still absorbs surplus.
 - **Fast charge without the battery** — a "I leave in an hour" mode that pulls maximum current from PV and grid, holds the battery out of it, and returns to `Off` by itself when the car is full.
 - **Solar forecasting** via a cached [Solcast](Solcast) forecast, logged against actual generation.
+- **Self-hosted web UI** — a dashboard served by the controller itself: live telemetry, every control, charging-session history and the forecast plan, no Home Assistant or broker required. See [Full stack](Full-Stack).
 - **Home Assistant integration** over [MQTT](MQTT) discovery, with runtime mode control and full telemetry.
 - **Charging session history** — every controlled session recorded to local SQLite: when it ran, which strategy drove it, and how much energy came from solar, grid and battery.
 
