@@ -42,7 +42,7 @@ Controller:TimeZone    →   Controller__TimeZone
 | `BatteryHold__Enabled`<br>`BatteryHold__DryRun` | **Writes** | Off and dry-run by default. Verify registers first. |
 
 Home Assistant and the web UI are independent — run either, both, or neither. See
-[Full stack](Full-Stack) for which deploy script (`deploy.sh` vs. `deploy-controller-only.sh`)
+[Deployment](Deployment) for which deploy script (`deploy.sh` vs. `deploy-controller-only.sh`)
 decides which containers actually start; the `Web__*`/`HomeAssistant__*` variables above only control
 what the *controller itself* does once it's running.
 
@@ -103,7 +103,7 @@ In the compose deployment these arrive from `.env` under their own names — `WE
 `WEB_PASSWORD_HASH`, `WEB_REQUIRE_AUTHENTICATION` — and none of them has to be present. The port is
 published by `docker-compose.yml` itself; the `COMPOSE_FILE` line earlier releases required is
 obsolete, and should be deleted from any `.env` that still carries it. See
-[Full stack](Full-Stack).
+[Deployment](Deployment).
 
 ## The two directories it writes to
 

@@ -1,13 +1,32 @@
-# Full stack
+# Deploying to a Raspberry Pi
 
-*Advanced.* Home Assistant and the MQTT broker are **optional** (issue #51) — the controller can be
-fully driven from its own [self-hosted web UI](#running-controller--web-ui-only) with neither
-running, which is what [Get started](Get-Started) leaves you with. Add them when you already run Home
-Assistant and want the inverter and charger in it beside everything else. This page covers both: the
-complete four-container-capable deployment, and the lighter one.
+There are **two deployment workflows**, and how much RAM your Pi has decides which one you want. Home
+Assistant is the expensive part by a wide margin; the controller and its own web UI are not.
+
+| | **A — Full stack** | **B — Controller only** |
+|---|---|---|
+| **RAM required** | **2 GB minimum, 4 GB recommended** | **1 GB is enough** |
+| **Disk** | 16 GB minimum | 8 GB |
+| Containers | controller, broker, Home Assistant | controller |
+| `mem_limit` total | 848 MB | 200 MB |
+| Deploy script | `deploy.sh` | `deploy-controller-only.sh` |
+| Control surfaces | Home Assistant `:8123` **and** web UI `:8090` | web UI `:8090` |
+| Required in `.env` | site addresses, `HOMEASSISTANT_ENABLED`, MQTT credentials | site addresses only |
+| Extra setup | broker password file, HA onboarding | none |
+
+**RAM is the deciding factor, and Home Assistant is why.** It reserves 600 MB of the 848 MB the full
+stack claims and genuinely uses most of it — around 485 MB in steady state. The controller with its
+UI is one .NET process using roughly 70 MB against its 200 MB limit; the broker sits under 5 MB.
+
+So on a **1 GB board, workflow A commits 94% of the machine** before the OS and page cache get a look
+in. It runs — that was the original reference install — but with no headroom, and a board with no
+headroom swaps under load. On 1 GB, **choose workflow B**. Nothing is lost by doing so: everything
+the full stack can do from Home Assistant — telemetry, every control, charging-session history, the
+forecast plan — is on the controller's own dashboard instead. Switching later is a matter of running
+the other script.
 
 ```
-                   Raspberry Pi 5  (arm64)
+                     Raspberry Pi  (arm64)
     ┌────────────────────────────────────────────────────────────────────┐
     │ compose project "solax"        (all state on bind mounts)          │
     │                                                                    │
@@ -36,8 +55,8 @@ EV_CHARGER_HOST=192.168.2.10
 SOLCAST_API_KEY=
 SOLCAST_RESOURCE_ID=
 
-# needed only if you deploy with deploy.sh (the full stack) — see "Running controller + web UI
-# only" below for the alternative
+# WORKFLOW A ONLY. Omit this whole block for workflow B (controller + web UI); the
+# controller-only script never reads it and never looks for a broker.
 #HOMEASSISTANT_ENABLED=true
 MQTT_USERNAME=solax
 MQTT_PASSWORD=<a long random password>
@@ -48,7 +67,7 @@ MQTT_PASSWORD=<a long random password>
 #WEB_PASSWORD_HASH=<generate with the image, see Configuration> # require a login (advanced)
 ```
 
-## Create the broker credentials
+## Workflow A — create the broker credentials
 
 *Only if you're deploying the full stack with `deploy.sh`.* The broker refuses anonymous
 connections, so it needs a password file before anything can connect. Create it once, with a
@@ -79,19 +98,28 @@ sudo chown 1883:1883 /opt/solax/mosquitto/config/passwd
 | mosquitto | `mosquitto` | none | 48m | MQTT broker between the controller and Home Assistant |
 | Home Assistant | `homeassistant` | `:8123` | 600m | Alternative control surface and dashboards |
 
-Those limits are sized for a 1 GB Pi 3 B, leaving roughly 170 MB for the OS and page cache. They are
-not resized for larger boards: on a 4 GB Pi 5 the same 848 MB is about a fifth of the machine, and
-you can raise or remove them. Keeping them is still worthwhile — a leaking container then hits its
-own ceiling and restarts, instead of the kernel OOM killer choosing a victim. They only take effect
-if cgroup memory accounting is enabled — see [Platforms](Platforms).
+Those limits are sized for a 1 GB board, leaving roughly 170 MB for the OS and page cache. They are
+not resized automatically for larger ones: on 4 GB the same 848 MB is about a fifth of the machine,
+and you can raise or remove them. Keeping them is still worthwhile — a leaking container then hits
+its own ceiling and restarts, instead of the kernel OOM killer choosing a victim. They only take
+effect if cgroup memory accounting is enabled — see [Platforms](Platforms).
 
-## Running controller + web UI only
+## Workflow B — controller + web UI only
 
-Deploy with `deploy-controller-only.sh` instead of `deploy.sh` and only `solax-controller` starts —
-no broker, no Home Assistant, roughly **200–250 MB** against 848 MB for
-the full stack above. Everything the full stack can do from Home Assistant — telemetry, every
-control, charging-session history, the forecast plan — is on the controller's own dashboard at
-`http://<host>:8090` instead, with nothing in `.env` needed to arrange that.
+For a **1 GB** board, or any Pi where you don't want Home Assistant. Only `solax-controller` starts:
+no broker, no Home Assistant, roughly **200–250 MB** against 848 MB for the full stack.
+
+This is the whole of the required `.env` — there is no second list:
+
+```bash
+TZ=Europe/Prague               # your timezone
+INVERTER_HOST=192.168.2.6      # your inverter's address
+EV_CHARGER_HOST=192.168.2.10   # your charger's address
+```
+
+Nothing about the web UI needs setting: it is on by default on `:8090`, with the port published by
+`docker-compose.yml`. Skip the broker credentials above — this script never looks for a password
+file — and skip Home Assistant's onboarding.
 
 ```bash
 ./deploy/deploy-controller-only.sh

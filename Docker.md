@@ -122,7 +122,7 @@ fault.
 A single `docker run` is fine for a first look, but the repository ships a Compose deployment that
 keeps configuration in one `.env` file on the target and can start Home Assistant and an MQTT broker
 alongside the controller. That — and the `deploy.sh` / `deploy-controller-only.sh` split that decides
-which containers actually run — is on the [Full stack](Full-Stack) page.
+which containers actually run — is on the [Deployment](Deployment) page.
 
 ---
 

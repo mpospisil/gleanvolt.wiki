@@ -10,7 +10,7 @@
 
 - [Docker](Docker)
 - [Platforms](Platforms)
-- [Full stack](Full-Stack) — MQTT + HA
+- [Deployment](Deployment) — Pi, two workflows
 - [MQTT](MQTT)
 
 ---

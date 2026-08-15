@@ -23,8 +23,10 @@ The simplest way to run it is to clone the repository, set your two device addre
 no Home Assistant and no Docker involved. See [Get started](Get-Started).
 
 For unattended operation it runs as a long-lived process; the reference installation is Docker
-containers on a Raspberry Pi 5 — the controller (with its own web UI) alone, or alongside Home
-Assistant and an MQTT broker. Both control surfaces are first-class; run either, both, or neither.
+containers on a Raspberry Pi — the controller (with its own web UI) alone on a 1 GB board, or
+alongside Home Assistant and an MQTT broker where there is 2 GB or more. Both control surfaces are
+first-class; run either, both, or neither. See [Deployment](Deployment) for the two workflows and
+which your hardware fits.
 
 ## Capabilities
 
@@ -33,7 +35,7 @@ Assistant and an MQTT broker. Both control surfaces are first-class; run either,
 - **Battery discharge hold** — stops the home battery serving house load, so the car charges from PV and grid while the battery still absorbs surplus.
 - **Fast charge without the battery** — a "I leave in an hour" mode that pulls maximum current from PV and grid, holds the battery out of it, and returns to `Off` by itself when the car is full.
 - **Solar forecasting** via a cached [Solcast](Solcast) forecast, logged against actual generation.
-- **Self-hosted web UI** — a dashboard served by the controller itself on `:8090`, on by default and needing no configuration: live telemetry, every control, charging-session history and the forecast plan, no Home Assistant or broker required. A password is an [optional extra](Configuration), not a prerequisite. See [Full stack](Full-Stack).
+- **Self-hosted web UI** — a dashboard served by the controller itself on `:8090`, on by default and needing no configuration: live telemetry, every control, charging-session history and the forecast plan, no Home Assistant or broker required. A password is an [optional extra](Configuration), not a prerequisite. See [Deployment](Deployment).
 - **Home Assistant integration** over [MQTT](MQTT) discovery, with runtime mode control and full telemetry.
 - **Charging session history** — every controlled session recorded to local SQLite: when it ran, which strategy drove it, and how much energy came from solar, grid and battery.
 
@@ -78,5 +80,5 @@ Assistant and an MQTT broker. Both control surfaces are first-class; run either,
 |---|---|
 | [Docker](Docker) | Image tags, and running the controller as a container |
 | [Platforms](Platforms) | Linux x64, Raspberry Pi and Windows Nano Server — and what differs |
-| [Full stack](Full-Stack) | Controller, Home Assistant and MQTT broker via Compose |
+| [Deployment](Deployment) | Controller, Home Assistant and MQTT broker via Compose |
 | [MQTT](MQTT) | How the controller and Home Assistant actually talk |

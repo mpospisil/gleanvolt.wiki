@@ -100,4 +100,4 @@ at the other.
 
 ---
 
-Previous: [Full stack](Full-Stack) · Next: [Solcast](Solcast)
+Previous: [Deployment](Deployment) · Next: [Solcast](Solcast)
