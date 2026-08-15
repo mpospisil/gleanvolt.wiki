@@ -37,9 +37,9 @@ a host resolving its own architecture.
 
 ## 2. Start a single container
 
-The quickest useful thing: the controller on its own, polling and logging, writing nothing to your
-hardware. Create the host directories first and hand them to the image's non-root user, uid
-**1654** — the container cannot write to them otherwise.
+The quickest useful thing: the controller polling and logging, serving its own web UI, and writing
+nothing to your hardware. Create the host directories first and hand them to the image's non-root
+user, uid **1654** — the container cannot write to them otherwise.
 
 ```bash
 mkdir -p /opt/solax/{data,logs}
@@ -49,31 +49,38 @@ docker run -d --name solax-controller --restart unless-stopped \
   -e TZ=Europe/Prague \
   -e Solax__Inverter__Host=192.168.2.6 \
   -e Solax__EvCharger__Host=192.168.2.10 \
+  -p 8080:8080 \
   -v /opt/solax/data:/app/data \
   -v /opt/solax/logs:/app/logs \
   ghcr.io/mpospisil/solax-controller:latest
 ```
 
+The two inverter addresses are the only settings here that have to be yours. Open
+**<http://localhost:8080>** — or the host's LAN address — and the dashboard, controls, session
+history and forecast plan are all there, with no login. Nothing enabled it: the UI is on by default,
+and `-p 8080:8080` is only what makes the container's port reachable from outside it.
+
 Every setting in `appsettings.json` can be overridden this way, `:` written as `__` — see
 [Configuration](Configuration). On a Raspberry Pi or a Windows host there is one extra thing to get
 right first: [Platforms](Platforms).
 
-### Adding the web UI
+### Putting a password on the web UI (optional)
 
-Unlike a clone, **the image starts headless**: the container runs as Production, where `Web:Enabled`
-is false and no socket is bound. Turning the UI on takes three things together — enable it, publish
-the port, and settle the login. With authentication left at its default `true` and no password hash,
-the host deliberately **refuses to start**:
+The UI above has **no login** — anyone who can reach the port gets the dashboard and every control on
+it, including the ones that write to the inverter and charger. On a household LAN that is usually
+fine, and it is what lets the container above work with nothing configured. Add a password if the
+network has guests on it, or if the port is reachable from beyond it.
+
+It is one environment variable. Generate the hash first — no config, no listening socket, it prints
+and exits — then pass the **hash**, never the password:
 
 ```bash
-# generate the hash first -- no config, no listening socket, prints and exits
 docker run --rm ghcr.io/mpospisil/solax-controller:latest hash-password '<your password>'
 
 docker run -d --name solax-controller --restart unless-stopped \
   -e TZ=Europe/Prague \
   -e Solax__Inverter__Host=192.168.2.6 \
   -e Solax__EvCharger__Host=192.168.2.10 \
-  -e Web__Enabled=true \
   -e Web__PasswordHash='<the hash>' \
   -p 8080:8080 \
   -v /opt/solax/data:/app/data \
@@ -81,9 +88,16 @@ docker run -d --name solax-controller --restart unless-stopped \
   ghcr.io/mpospisil/solax-controller:latest
 ```
 
-On a trusted LAN you can swap the hash for `-e Web__RequireAuthentication=false`, which is what the
-Development environment does for a clone. It is logged loudly at startup, and it is not the default
-for a reason: the same port carries the controls that write to the inverter and charger.
+Every page now redirects to a login form. There is no second switch: the hash's presence is what
+requires the login, so a configured password can't end up unenforced. `Web__RequireAuthentication`
+can override that in either direction and is rarely worth setting — see
+[Configuration](Configuration) for the full table.
+
+### Running without the UI
+
+`-e Web__Enabled=false` makes the controller headless again: no socket is bound inside the container
+at all, and `-p 8080:8080` would then publish a port whose connections are refused. Drop both if you
+want the MQTT-only deployment.
 
 ## 3. Verify it is working
 
@@ -98,8 +112,10 @@ docker stats --no-stream
 ```
 
 Leave the charge mode on `Off` until the telemetry looks right — that is the recommended way to
-confirm you are reading the correct registers before anything writes. Without the UI enabled there is
-nothing on 8080 and `ss -ltnp` shows no socket; that is the expected state, not a fault.
+confirm you are reading the correct registers before anything writes. The log says which state the UI
+is in: `Web UI enabled; listening on port 8080, login not required`. With `Web__Enabled=false` there
+is no such line, nothing on 8080 and no socket in `ss -ltnp`; that is the expected state, not a
+fault.
 
 ## 4. Move up to Compose
 

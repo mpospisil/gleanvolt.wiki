@@ -30,10 +30,10 @@ Controller:TimeZone    →   Controller__TimeZone
 | `Solax__EvCharger__Host` | **Required** | EV charger IP address |
 | `TZ` | *Linux* | Local timezone, IANA id — e.g. `Europe/Prague` |
 | `Controller__TimeZone` | **Windows** | Windows zone id. Leave empty on Linux — see [Platforms](Platforms). |
-| `Web__Enabled` | | Serve the controller's own web UI — see below. **Off** in `appsettings.json`, **on** in `appsettings.Development.json`. |
+| `Web__Enabled` | | Serve the controller's own web UI — see below. **On by default**; set `false` to bind no socket at all. |
 | `Web__Port` | | Port the UI listens on. Default `8080`; in a container it must match the published port. |
-| `Web__RequireAuthentication` | | Gate every page behind a login. Default **true** — and **false** under Development. |
-| `Web__PasswordHash` | | Hash of the single shared UI password — see below. Required whenever `RequireAuthentication` is true. |
+| `Web__PasswordHash` | | *Advanced.* Hash of the single shared UI password. Unset by default, which means **no login** — setting it is what turns the login on. See below. |
+| `Web__RequireAuthentication` | | *Advanced.* Overrides the line above in either direction; leave unset. See below. |
 | `HomeAssistant__Enabled` | | Publish to Home Assistant over MQTT discovery — see [MQTT](MQTT). Off by default. |
 | `HomeAssistant__BrokerHost` | | MQTT broker hostname — the compose service name, not `localhost` |
 | `HomeAssistant__Username`<br>`HomeAssistant__Password` | | Broker credentials; must match the broker's password file. Only needed if `HomeAssistant__Enabled` is true. |
@@ -42,38 +42,34 @@ Controller:TimeZone    →   Controller__TimeZone
 | `BatteryHold__Enabled`<br>`BatteryHold__DryRun` | **Writes** | Off and dry-run by default. Verify registers first. |
 
 Home Assistant and the web UI are independent — run either, both, or neither. See
-[Full stack](Full-Stack) for which deploy script (`deploy.sh` vs. `deploy-controller-only.sh`) and
-`.env` setting (`COMPOSE_FILE`) decide which containers actually start; the
-`Web__*`/`HomeAssistant__*` variables above only control what the *controller itself* does once it's
-running.
+[Full stack](Full-Stack) for which deploy script (`deploy.sh` vs. `deploy-controller-only.sh`)
+decides which containers actually start; the `Web__*`/`HomeAssistant__*` variables above only control
+what the *controller itself* does once it's running.
 
 ## The self-hosted web UI
 
-`Web:Enabled` serves a dashboard, every control Home Assistant has, charging-session history and the
-forecast plan, straight from the controller — no broker and no Home Assistant required. Disabled
-means *nothing is listening*: the process binds no socket at all, rather than serving an empty site.
+The controller serves a dashboard, every control Home Assistant has, charging-session history and the
+forecast plan straight from itself — no broker and no Home Assistant required.
 
-**The default depends on the environment, deliberately.** Two files, two answers:
+**It is on by default, everywhere, and needs no configuration.** A clone, the published image and the
+compose stack all serve it on port `8080` the moment they start; there is no environment-dependent
+default and nothing to enable. `Web__Enabled=false` turns it off, and *off* means nothing is
+listening: the process binds no socket at all, rather than serving an empty site.
 
-| | `Web:Enabled` | `Web:RequireAuthentication` | Applies to |
-|---|---|---|---|
-| `appsettings.json` | `false` | `true` | Containers and anything else running as Production |
-| `appsettings.Development.json` | `true` | `false` | `dotnet run` and the VS Code debugger |
+This is the opposite of the Home Assistant integration, and for a concrete reason — the UI needs no
+broker, no credentials and no onboarding to be useful, so there is nothing an operator could
+usefully decide by being asked first.
 
-So a clone serves the UI on `localhost:8080` with no login and no configuration — that is the
-[Get started](Get-Started) experience — while the published image starts headless until you turn the
-UI on yourself. The convenience is scoped to a developer machine instead of being shipped to every
-deployment.
+### The password is optional
 
-With `RequireAuthentication` true, every page redirects an anonymous visitor to a login form checked
-against `Web__PasswordHash`: one shared password for the whole UI, no per-user accounts. If it is
-true and no hash is configured, the host **refuses to start** rather than silently serving an
-unprotected UI — so enabling the UI in a container means setting *both* `Web__Enabled=true` and
-either a hash or `Web__RequireAuthentication=false`.
+**There is no login out of the box.** Anyone who can reach port 8080 gets the dashboard and every
+control on it. That suits a household LAN and is what makes "no configuration" true; it does not suit
+a network with guests on it, or a port that is reachable from outside.
 
-In the compose deployment these arrive from `.env` under their own names —
-`WEB_ENABLED`, `WEB_PORT`, `WEB_REQUIRE_AUTHENTICATION`, `WEB_PASSWORD_HASH` — plus `COMPOSE_FILE`,
-which is what actually publishes the port. See [Full stack](Full-Stack).
+Turning the login on is **one setting** — configure `Web__PasswordHash` and every page starts
+redirecting anonymous visitors to a login form. One shared password gates the whole UI; there are no
+per-user accounts. There is no second switch to remember, so a configured password cannot end up
+unenforced.
 
 Generate the hash with the app itself — no configuration or listening socket involved, it just prints
 the hash and exits:
@@ -88,6 +84,26 @@ docker run --rm ghcr.io/mpospisil/solax-controller:latest hash-password '<your p
 
 Put the result in `Web__PasswordHash` (`.env`'s `WEB_PASSWORD_HASH` in the compose deployment) —
 never in `appsettings.json`, same as any other secret here.
+
+`Web__RequireAuthentication` overrides that inference and is rarely worth setting:
+
+| `RequireAuthentication` | `PasswordHash` | Result |
+|---|---|---|
+| unset (default) | not set | UI served openly; a warning is logged at every startup |
+| unset (default) | set | login required — **the normal way to protect the UI** |
+| `true` | set | login required; identical to the row above |
+| `true` | not set | **refuses to start** — nobody could ever sign in |
+| `false` | either | UI served openly even with a password configured; warning logged |
+
+The single refusal is the combination that cannot be honoured: a login demanded with nothing to check
+it against would leave the UI permanently unreachable, so the host stops and says so instead of
+looking like a broken page.
+
+In the compose deployment these arrive from `.env` under their own names — `WEB_ENABLED`, `WEB_PORT`,
+`WEB_PASSWORD_HASH`, `WEB_REQUIRE_AUTHENTICATION` — and none of them has to be present. The port is
+published by `docker-compose.yml` itself; the `COMPOSE_FILE` line earlier releases required is
+obsolete, and should be deleted from any `.env` that still carries it. See
+[Full stack](Full-Stack).
 
 ## The two directories it writes to
 

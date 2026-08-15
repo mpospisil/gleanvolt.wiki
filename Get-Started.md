@@ -81,10 +81,9 @@ live figures: PV generation, battery SOC, grid power, charger status.
 Then open **<http://localhost:8080>**. No broker and no Home Assistant involved — the controller
 serves this itself.
 
-You get it with no configuration because `dotnet run` runs in the **Development** environment
-(`Properties/launchSettings.json` sets `DOTNET_ENVIRONMENT`), and `appsettings.Development.json`
-switches the UI on there with the login off. The shipped production defaults are the opposite — no
-socket, login required — so a container starts headless until you enable it deliberately. See
+Nothing switched it on: the UI is enabled by default and asks for no password, here and in every
+container, because it needs no broker, credentials or onboarding to be useful. Setting a password is
+an advanced option, and `Web__Enabled=false` is what turns the UI off. See
 [Configuration](Configuration).
 
 ## 5. Read the telemetry before enabling anything that writes

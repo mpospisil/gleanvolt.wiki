@@ -14,7 +14,7 @@ complete four-container-capable deployment, and the lighter one.
     │ solax-controller ──MQTT──▶ mosquitto ◀──MQTT── homeassistant       │
     │      │             (opt-in profile,     opt-in profile,            │
     │      │              no host port)          :8123)                  │
-    │      └── :8080, only while Web:Enabled                             │
+    │      └── :8080, the web UI -- on by default                        │
     └────────────────────────────────────────────────────────────────────┘
          ▼ Modbus TCP
   inverter, EV charger
@@ -42,10 +42,10 @@ SOLCAST_RESOURCE_ID=
 MQTT_USERNAME=solax
 MQTT_PASSWORD=<a long random password>
 
-# optional — the self-hosted UI, see Configuration
-#WEB_ENABLED=true
-#COMPOSE_FILE=docker-compose.yml:docker-compose.web.yml
-#WEB_PASSWORD_HASH=<generate with the image, see Configuration>
+# nothing here is needed for the web UI -- it is on by default, on :8080, with the port
+# published by docker-compose.yml. These only change that:
+#WEB_ENABLED=false                                              # no UI at all
+#WEB_PASSWORD_HASH=<generate with the image, see Configuration> # require a login (advanced)
 ```
 
 ## Create the broker credentials
@@ -69,13 +69,13 @@ sudo chown 1883:1883 /opt/solax/mosquitto/config/passwd
 
 > [!NOTE]
 > **The broker is not exposed.** It has no `ports:` entry, and only the other two containers reach
-> it over the Compose network. Home Assistant is on `:8123`; the web UI, when enabled, is on `:8080`.
+> it over the Compose network. Home Assistant is on `:8123`; the web UI is on `:8080`.
 > All state lives on bind mounts under `/opt/solax`, so the containers are disposable: upgrades,
 > rollbacks and `docker compose down` lose nothing.
 
 | Service | Profile | Exposed | Memory limit | Purpose |
 |---|---|---|---|---|
-| solax-controller | *(always runs)* | `:8080` if `Web:Enabled` | 200m | Polling, decision logic, optional web UI |
+| solax-controller | *(always runs)* | `:8080` | 200m | Polling, decision logic, the web UI |
 | mosquitto | `mosquitto` | none | 48m | MQTT broker between the controller and Home Assistant |
 | Home Assistant | `homeassistant` | `:8123` | 600m | Alternative control surface and dashboards |
 
@@ -88,8 +88,8 @@ enabled — see [Platforms](Platforms).
 Deploy with `deploy-controller-only.sh` instead of `deploy.sh` and only `solax-controller` starts —
 no broker, no Home Assistant, roughly **200–250 MB of the reference Pi's 905**, against 848 MB for
 the full stack above. Everything the full stack can do from Home Assistant — telemetry, every
-control, charging-session history, the forecast plan — is on the controller's own dashboard instead.
-See [Configuration](Configuration) for the `Web__*` settings.
+control, charging-session history, the forecast plan — is on the controller's own dashboard at
+`http://<host>:8080` instead, with nothing in `.env` needed to arrange that.
 
 ```bash
 ./deploy/deploy-controller-only.sh
@@ -99,13 +99,11 @@ Which of the two you get is a choice of *script*, not a `.env` setting: both set
 themselves for their own deploy, overriding whatever is already in `.env` on the Pi, so it can't go
 stale between deploys.
 
-The UI's port isn't published by the base `docker-compose.yml` — publishing it always, even while
-`Web:Enabled` is false, would put a listening socket on the Docker host that the app-level guarantee
-("disabled means no socket") doesn't cover. Add it with a second compose file instead:
-
-```
-COMPOSE_FILE=docker-compose.yml:docker-compose.web.yml
-```
+> [!NOTE]
+> **Upgrading from a release where the UI was opt-in?** Delete any
+> `COMPOSE_FILE=docker-compose.yml:docker-compose.web.yml` line from `.env`. `docker-compose.yml`
+> publishes port 8080 itself now; the second file survives only so that line doesn't break the
+> deploy, and merging it does nothing. `WEB_ENABLED=true` is simply the default and can go too.
 
 Switch to `deploy.sh` at any point later to add Home Assistant and the broker — nothing about running
 controller-only forecloses adding the rest of the stack afterward, and vice versa. All four
