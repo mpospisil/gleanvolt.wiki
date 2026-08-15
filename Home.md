@@ -33,7 +33,7 @@ Assistant and an MQTT broker. Both control surfaces are first-class; run either,
 - **Battery discharge hold** — stops the home battery serving house load, so the car charges from PV and grid while the battery still absorbs surplus.
 - **Fast charge without the battery** — a "I leave in an hour" mode that pulls maximum current from PV and grid, holds the battery out of it, and returns to `Off` by itself when the car is full.
 - **Solar forecasting** via a cached [Solcast](Solcast) forecast, logged against actual generation.
-- **Self-hosted web UI** — a dashboard served by the controller itself on `:8080`, on by default and needing no configuration: live telemetry, every control, charging-session history and the forecast plan, no Home Assistant or broker required. A password is an [optional extra](Configuration), not a prerequisite. See [Full stack](Full-Stack).
+- **Self-hosted web UI** — a dashboard served by the controller itself on `:8090`, on by default and needing no configuration: live telemetry, every control, charging-session history and the forecast plan, no Home Assistant or broker required. A password is an [optional extra](Configuration), not a prerequisite. See [Full stack](Full-Stack).
 - **Home Assistant integration** over [MQTT](MQTT) discovery, with runtime mode control and full telemetry.
 - **Charging session history** — every controlled session recorded to local SQLite: when it ran, which strategy drove it, and how much energy came from solar, grid and battery.
 

@@ -5,7 +5,7 @@ Docker, no MQTT broker, no Home Assistant, no Solcast account — every one of t
 opt-in, and none is needed to get live data out of your own hardware.
 
 What these four steps give you is a process that polls the inverter and the EV charger over Modbus
-TCP, logs what it sees, and serves its own web UI on `http://localhost:8080` — dashboard, controls,
+TCP, logs what it sees, and serves its own web UI on `http://localhost:8090` — dashboard, controls,
 charging-session history and the forecast plan.
 
 > [!NOTE]
@@ -78,7 +78,7 @@ The first log line names the running build — `0.0.0-dev` with no commit hash i
 build; only CI-published images carry a real version. Within one poll interval the log should show
 live figures: PV generation, battery SOC, grid power, charger status.
 
-Then open **<http://localhost:8080>**. No broker and no Home Assistant involved — the controller
+Then open **<http://localhost:8090>**. No broker and no Home Assistant involved — the controller
 serves this itself.
 
 Nothing switched it on: the UI is enabled by default and asks for no password, here and in every

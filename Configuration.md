@@ -31,7 +31,7 @@ Controller:TimeZone    →   Controller__TimeZone
 | `TZ` | *Linux* | Local timezone, IANA id — e.g. `Europe/Prague` |
 | `Controller__TimeZone` | **Windows** | Windows zone id. Leave empty on Linux — see [Platforms](Platforms). |
 | `Web__Enabled` | | Serve the controller's own web UI — see below. **On by default**; set `false` to bind no socket at all. |
-| `Web__Port` | | Port the UI listens on. Default `8080`; in a container it must match the published port. |
+| `Web__Port` | | Port the UI listens on. Default `8090`; in a container it must match the published port. |
 | `Web__PasswordHash` | | *Advanced.* Hash of the single shared UI password. Unset by default, which means **no login** — setting it is what turns the login on. See below. |
 | `Web__RequireAuthentication` | | *Advanced.* Overrides the line above in either direction; leave unset. See below. |
 | `HomeAssistant__Enabled` | | Publish to Home Assistant over MQTT discovery — see [MQTT](MQTT). Off by default. |
@@ -52,7 +52,7 @@ The controller serves a dashboard, every control Home Assistant has, charging-se
 forecast plan straight from itself — no broker and no Home Assistant required.
 
 **It is on by default, everywhere, and needs no configuration.** A clone, the published image and the
-compose stack all serve it on port `8080` the moment they start; there is no environment-dependent
+compose stack all serve it on port `8090` the moment they start; there is no environment-dependent
 default and nothing to enable. `Web__Enabled=false` turns it off, and *off* means nothing is
 listening: the process binds no socket at all, rather than serving an empty site.
 
@@ -62,7 +62,7 @@ usefully decide by being asked first.
 
 ### The password is optional
 
-**There is no login out of the box.** Anyone who can reach port 8080 gets the dashboard and every
+**There is no login out of the box.** Anyone who can reach port 8090 gets the dashboard and every
 control on it. That suits a household LAN and is what makes "no configuration" true; it does not suit
 a network with guests on it, or a port that is reachable from outside.
 

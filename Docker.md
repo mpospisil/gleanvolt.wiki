@@ -49,16 +49,16 @@ docker run -d --name solax-controller --restart unless-stopped \
   -e TZ=Europe/Prague \
   -e Solax__Inverter__Host=192.168.2.6 \
   -e Solax__EvCharger__Host=192.168.2.10 \
-  -p 8080:8080 \
+  -p 8090:8090 \
   -v /opt/solax/data:/app/data \
   -v /opt/solax/logs:/app/logs \
   ghcr.io/mpospisil/solax-controller:latest
 ```
 
 The two inverter addresses are the only settings here that have to be yours. Open
-**<http://localhost:8080>** — or the host's LAN address — and the dashboard, controls, session
+**<http://localhost:8090>** — or the host's LAN address — and the dashboard, controls, session
 history and forecast plan are all there, with no login. Nothing enabled it: the UI is on by default,
-and `-p 8080:8080` is only what makes the container's port reachable from outside it.
+and `-p 8090:8090` is only what makes the container's port reachable from outside it.
 
 Every setting in `appsettings.json` can be overridden this way, `:` written as `__` — see
 [Configuration](Configuration). On a Raspberry Pi or a Windows host there is one extra thing to get
@@ -82,7 +82,7 @@ docker run -d --name solax-controller --restart unless-stopped \
   -e Solax__Inverter__Host=192.168.2.6 \
   -e Solax__EvCharger__Host=192.168.2.10 \
   -e Web__PasswordHash='<the hash>' \
-  -p 8080:8080 \
+  -p 8090:8090 \
   -v /opt/solax/data:/app/data \
   -v /opt/solax/logs:/app/logs \
   ghcr.io/mpospisil/solax-controller:latest
@@ -96,7 +96,7 @@ can override that in either direction and is rarely worth setting — see
 ### Running without the UI
 
 `-e Web__Enabled=false` makes the controller headless again: no socket is bound inside the container
-at all, and `-p 8080:8080` would then publish a port whose connections are refused. Drop both if you
+at all, and `-p 8090:8090` would then publish a port whose connections are refused. Drop both if you
 want the MQTT-only deployment.
 
 ## 3. Verify it is working
@@ -113,8 +113,8 @@ docker stats --no-stream
 
 Leave the charge mode on `Off` until the telemetry looks right — that is the recommended way to
 confirm you are reading the correct registers before anything writes. The log says which state the UI
-is in: `Web UI enabled; listening on port 8080, login not required`. With `Web__Enabled=false` there
-is no such line, nothing on 8080 and no socket in `ss -ltnp`; that is the expected state, not a
+is in: `Web UI enabled; listening on port 8090, login not required`. With `Web__Enabled=false` there
+is no such line, nothing on 8090 and no socket in `ss -ltnp`; that is the expected state, not a
 fault.
 
 ## 4. Move up to Compose

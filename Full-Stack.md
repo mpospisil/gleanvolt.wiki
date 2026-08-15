@@ -14,7 +14,7 @@ complete four-container-capable deployment, and the lighter one.
     │ solax-controller ──MQTT──▶ mosquitto ◀──MQTT── homeassistant       │
     │      │             (opt-in profile,     opt-in profile,            │
     │      │              no host port)          :8123)                  │
-    │      └── :8080, the web UI -- on by default                        │
+    │      └── :8090, the web UI -- on by default                        │
     └────────────────────────────────────────────────────────────────────┘
          ▼ Modbus TCP
   inverter, EV charger
@@ -42,7 +42,7 @@ SOLCAST_RESOURCE_ID=
 MQTT_USERNAME=solax
 MQTT_PASSWORD=<a long random password>
 
-# nothing here is needed for the web UI -- it is on by default, on :8080, with the port
+# nothing here is needed for the web UI -- it is on by default, on :8090, with the port
 # published by docker-compose.yml. These only change that:
 #WEB_ENABLED=false                                              # no UI at all
 #WEB_PASSWORD_HASH=<generate with the image, see Configuration> # require a login (advanced)
@@ -69,13 +69,13 @@ sudo chown 1883:1883 /opt/solax/mosquitto/config/passwd
 
 > [!NOTE]
 > **The broker is not exposed.** It has no `ports:` entry, and only the other two containers reach
-> it over the Compose network. Home Assistant is on `:8123`; the web UI is on `:8080`.
+> it over the Compose network. Home Assistant is on `:8123`; the web UI is on `:8090`.
 > All state lives on bind mounts under `/opt/solax`, so the containers are disposable: upgrades,
 > rollbacks and `docker compose down` lose nothing.
 
 | Service | Profile | Exposed | Memory limit | Purpose |
 |---|---|---|---|---|
-| solax-controller | *(always runs)* | `:8080` | 200m | Polling, decision logic, the web UI |
+| solax-controller | *(always runs)* | `:8090` | 200m | Polling, decision logic, the web UI |
 | mosquitto | `mosquitto` | none | 48m | MQTT broker between the controller and Home Assistant |
 | Home Assistant | `homeassistant` | `:8123` | 600m | Alternative control surface and dashboards |
 
@@ -89,7 +89,7 @@ Deploy with `deploy-controller-only.sh` instead of `deploy.sh` and only `solax-c
 no broker, no Home Assistant, roughly **200–250 MB of the reference Pi's 905**, against 848 MB for
 the full stack above. Everything the full stack can do from Home Assistant — telemetry, every
 control, charging-session history, the forecast plan — is on the controller's own dashboard at
-`http://<host>:8080` instead, with nothing in `.env` needed to arrange that.
+`http://<host>:8090` instead, with nothing in `.env` needed to arrange that.
 
 ```bash
 ./deploy/deploy-controller-only.sh
@@ -102,7 +102,7 @@ stale between deploys.
 > [!NOTE]
 > **Upgrading from a release where the UI was opt-in?** Delete any
 > `COMPOSE_FILE=docker-compose.yml:docker-compose.web.yml` line from `.env`. `docker-compose.yml`
-> publishes port 8080 itself now; the second file survives only so that line doesn't break the
+> publishes port 8090 itself now; the second file survives only so that line doesn't break the
 > deploy, and merging it does nothing. `WEB_ENABLED=true` is simply the default and can go too.
 
 Switch to `deploy.sh` at any point later to add Home Assistant and the broker — nothing about running
