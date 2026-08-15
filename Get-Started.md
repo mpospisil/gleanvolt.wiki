@@ -1,90 +1,109 @@
 # Get started
 
-Everything here uses the prebuilt image. **You never need to build on the target machine** — CI
-publishes every platform to GHCR and the target only pulls, which matters on a Pi where a local .NET
-build is slow enough to be impractical.
+The default way in: **clone the repository, point it at your two devices, build it, run it.** No
+Docker, no MQTT broker, no Home Assistant, no Solcast account — every one of those is a separate
+opt-in, and none is needed to get live data out of your own hardware.
+
+What these four steps give you is a process that polls the inverter and the EV charger over Modbus
+TCP, logs what it sees, and serves its own web UI on `http://localhost:8080` — dashboard, controls,
+charging-session history and the forecast plan.
+
+> [!NOTE]
+> **A first run writes nothing to your hardware.** The service always boots with the charge mode
+> `Off` and the battery hold off, and `BatteryHold:Enabled` ships `false`. It only reads until you
+> deliberately change that.
 
 ## 1. Check the prerequisites
 
-You need Docker Engine with the Compose v2 plugin, and network reachability from the container host
-to both devices with Modbus TCP enabled on them.
+- [.NET 10 SDK](https://dotnet.microsoft.com/download) — `dotnet --version` should print `10.*`
+- [Git](https://git-scm.com/)
+- Network reachability from this machine to both devices, **with Modbus TCP enabled on them**
+
+Check the last one first. The controller cannot poll what it cannot reach, and an unreachable device
+looks identical to a wrong register map — you will waste an afternoon on the wrong problem.
 
 ```bash
-# Docker Engine + Compose v2 plugin
-docker --version
-docker compose version
-
-# the devices must answer on the Modbus TCP port
 nc -vz 192.168.2.6  502   # inverter
 nc -vz 192.168.2.10 502   # EV charger
 ```
 
-Substitute your own addresses. If these fail, fix that first — the controller cannot poll what it
-cannot reach, and a misconfigured address looks identical to a device that is off.
+Substitute your own addresses. If these fail, fix that before going further: Modbus TCP is off by
+default on some SolaX firmware and has to be enabled on the device itself.
 
-## 2. Pick your image tag
-
-One name covers every platform. `ghcr.io/mpospisil/solax-controller` is a **multi-platform manifest
-list**, so the same tag resolves to the correct image on a Raspberry Pi, an x64 Linux server or a
-Windows host — you name a version, never an architecture.
-
-| Tag | What it is | Use it for |
-|---|---|---|
-| `:latest` | Manifest list, built from `main` | Tracking development |
-| `:1.0.0` `:1.0` `:1` | Manifest list, from a `v*` release tag | Normal production use |
-| `:sha-abc1234` | Manifest list, every build | Rollback to a known-good build |
-| `:<version>-linux-arm64` | Single platform | Pinning one architecture |
-| `:<version>-linux-amd64` | Single platform | Pinning one architecture |
-| `:<version>-nanoserver-ltsc2022` | Single platform | Pinning the Windows image |
-
-Prefer a manifest-list tag. Reach for a platform-suffixed one only when you deliberately want to stop
-a host resolving its own architecture.
-
-## 3. Start a single container
-
-The quickest useful thing: the controller on its own, polling and logging, writing nothing. Create
-the host directories first and hand them to the image's non-root user, uid **1654** — the container
-cannot write to them otherwise.
+## 2. Clone and build
 
 ```bash
-mkdir -p /opt/solax/{data,logs}
-sudo chown -R 1654:1654 /opt/solax/data /opt/solax/logs
+git clone https://github.com/mpospisil/solax-controller.git
+cd solax-controller
 
-docker run -d --name solax-controller --restart unless-stopped \
-  -e TZ=Europe/Prague \
-  -e Solax__Inverter__Host=192.168.2.6 \
-  -e Solax__EvCharger__Host=192.168.2.10 \
-  -v /opt/solax/data:/app/data \
-  -v /opt/solax/logs:/app/logs \
-  ghcr.io/mpospisil/solax-controller:latest
+dotnet build SolaxLocalController.slnx
+dotnet test  SolaxLocalController.slnx   # optional — exercises the control logic without hardware
 ```
 
-On a Raspberry Pi or a Windows host there is one extra thing to get right first — see
+The tests mock the hardware boundary, so they pass whether or not your devices are reachable. A green
+run means the decision logic is sound on your machine; it says nothing about your register map.
+
+## 3. Point it at your devices
+
+The one genuinely site-specific thing. Open `src/Solax.Worker/appsettings.json` and replace the two
+IP addresses in the `Solax` section with your own — the shipped values are the reference install's:
+
+```jsonc
+"Solax": {
+  "PollIntervalSeconds": 5,
+  "Inverter":  { "Host": "192.168.2.6",  "Port": 502, "UnitId": 1 },
+  "EvCharger": { "Host": "192.168.2.10", "Port": 502, "UnitId": 1 }
+}
+```
+
+Everything else in that file has a working default. If you would rather not edit a tracked file, the
+same two settings can come from the environment instead — `:` becomes `__`:
+
+```bash
+export Solax__Inverter__Host=192.168.2.6
+export Solax__EvCharger__Host=192.168.2.10
+```
+
+On **Windows** also set `Controller__TimeZone` to a Windows zone id (`Central Europe Standard Time`),
+because .NET there ignores `TZ`. On Linux and macOS leave it empty and the OS zone is used. See
 [Platforms](Platforms).
 
-## 4. Verify it is working
-
-The first line of the log is the running build — for example `1.0.0 (31bf347)`. A version of
-`0.0.0-dev` with no commit hash means a local build rather than anything CI published.
+## 4. Run it
 
 ```bash
-docker logs -f solax-controller
-
-# memory limits are actually being applied (Linux)
-docker stats --no-stream
+dotnet run --project src/Solax.Worker
 ```
 
-Leave the charge mode on `Off` until the telemetry looks right. That is the recommended way to
-confirm you are reading the correct registers before anything writes.
+The first log line names the running build — `0.0.0-dev` with no commit hash is expected for a local
+build; only CI-published images carry a real version. Within one poll interval the log should show
+live figures: PV generation, battery SOC, grid power, charger status.
 
-## 5. Add an interface
+Then open **<http://localhost:8080>**. No broker and no Home Assistant involved — the controller
+serves this itself.
 
-The container above polls and logs, but nothing yet lets you see or change anything. Two options,
-independent of each other — run either, or both:
+You get it with no configuration because `dotnet run` runs in the **Development** environment
+(`Properties/launchSettings.json` sets `DOTNET_ENVIRONMENT`), and `appsettings.Development.json`
+switches the UI on there with the login off. The shipped production defaults are the opposite — no
+socket, login required — so a container starts headless until you enable it deliberately. See
+[Configuration](Configuration).
 
-- **The controller's own web UI** — no broker, no Home Assistant, `Web__Enabled=true` and a
-  published port away. See [Configuration](Configuration).
-- **Home Assistant and an MQTT broker** alongside it — the [Full stack](Full-Stack) page.
+## 5. Read the telemetry before enabling anything that writes
+
+Leave the charge mode on `Off` until the numbers match what your inverter's own display and the SolaX
+app say. Register addresses vary between SolaX generations and firmware revisions, and this is the
+step that catches a wrong map while nothing can act on it. Only then turn on the features that write:
+`ChargeControl` (the charger) and `BatteryHold` (the inverter, dry-run by default).
+
+## Where to go from here
+
+Each of these is independent, and none is required for the above.
+
+| Next step | What it adds | Where |
+|---|---|---|
+| Solcast API key | The forecast-driven `Forecasted` charge mode | [Solcast](Solcast) |
+| Run it in Docker | Unattended operation with no SDK on the target machine | [Docker](Docker) |
+| Raspberry Pi or Windows host | The per-platform things that actually break setups | [Platforms](Platforms) |
+| MQTT broker + Home Assistant | A second control surface beside the web UI | [Full stack](Full-Stack) · [MQTT](MQTT) |
 
 ---
 

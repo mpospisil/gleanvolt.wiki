@@ -1,5 +1,8 @@
 # MQTT
 
+*Advanced, and only relevant if you want Home Assistant.* Nothing on this page is needed to run the
+controller and its own web UI — see [Get started](Get-Started).
+
 MQTT is how the controller and Home Assistant talk to each other. Neither one ever connects to the
 other directly — a broker sits in the middle, and that indirection is the point.
 

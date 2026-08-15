@@ -7,14 +7,14 @@ differences that actually break setups.
 
 | Platform | Base image | Timezone | Mount owner | Watch out for |
 |---|---|---|---|---|
-| `linux/amd64` | .NET runtime (Debian) | `TZ`, IANA id | uid 1654 | Leave `Controller__TimeZone` empty |
-| `linux/arm64` | .NET runtime (Debian) | `TZ`, IANA id | uid 1654 | Enable cgroup memory accounting first |
-| `nanoserver ltsc2022` | .NET runtime (Nano Server) | `Controller__TimeZone`, **Windows id** | n/a | No ICU; `TZ` is ignored; amd64 only |
+| `linux/amd64` | ASP.NET runtime (Debian) | `TZ`, IANA id | uid 1654 | Leave `Controller__TimeZone` empty |
+| `linux/arm64` | ASP.NET runtime (Debian) | `TZ`, IANA id | uid 1654 | Enable cgroup memory accounting first |
+| `nanoserver ltsc2022` | ASP.NET runtime (Nano Server) | `Controller__TimeZone`, **Windows id** | n/a | No ICU; `TZ` is ignored; amd64 only |
 
 ## Linux x64 — `linux/amd64`
 
 The straightforward case — nothing platform-specific beyond the uid 1654 ownership covered in
-[Configuration](Configuration). The command in [Get started](Get-Started) works as written.
+[Configuration](Configuration). The command in [Docker](Docker) works as written.
 
 ## Raspberry Pi — `linux/arm64`
 
@@ -102,4 +102,4 @@ docker build -f Dockerfile.windows -t solax-controller:nanoserver .
 
 ---
 
-Previous: [Configuration](Configuration) · Next: [Full stack](Full-Stack)
+Previous: [Docker](Docker) · Next: [Full stack](Full-Stack)

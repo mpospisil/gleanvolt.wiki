@@ -1,7 +1,12 @@
 # Configuration
 
-Settings live in `appsettings.json` inside the image, and **any of them can be overridden by an
-environment variable** without rebuilding.
+Settings live in `appsettings.json` — `src/Solax.Worker/appsettings.json` in a clone, `/app/appsettings.json`
+inside the image — and **any of them can be overridden by an environment variable** without editing
+the file or rebuilding.
+
+Running from source, editing the file is the simplest thing and the table below reads as
+`Solax:Inverter:Host`. Running a container, you cannot edit it, so the same settings arrive as the
+`__` variables shown. Both forms mean the same setting; the environment wins where both are present.
 
 ## How overrides map
 
@@ -25,9 +30,9 @@ Controller:TimeZone    →   Controller__TimeZone
 | `Solax__EvCharger__Host` | **Required** | EV charger IP address |
 | `TZ` | *Linux* | Local timezone, IANA id — e.g. `Europe/Prague` |
 | `Controller__TimeZone` | **Windows** | Windows zone id. Leave empty on Linux — see [Platforms](Platforms). |
-| `Web__Enabled` | | Serve the controller's own web UI — see below. Off by default. |
-| `Web__Port` | | Port the UI listens on inside the container. Default `8080`; must match the published port. |
-| `Web__RequireAuthentication` | | Gate every page behind a login. Default **true**. |
+| `Web__Enabled` | | Serve the controller's own web UI — see below. **Off** in `appsettings.json`, **on** in `appsettings.Development.json`. |
+| `Web__Port` | | Port the UI listens on. Default `8080`; in a container it must match the published port. |
+| `Web__RequireAuthentication` | | Gate every page behind a login. Default **true** — and **false** under Development. |
 | `Web__PasswordHash` | | Hash of the single shared UI password — see below. Required whenever `RequireAuthentication` is true. |
 | `HomeAssistant__Enabled` | | Publish to Home Assistant over MQTT discovery — see [MQTT](MQTT). Off by default. |
 | `HomeAssistant__BrokerHost` | | MQTT broker hostname — the compose service name, not `localhost` |
@@ -44,16 +49,40 @@ running.
 
 ## The self-hosted web UI
 
-`Web__Enabled=true` serves a dashboard, every control Home Assistant has, charging-session history
-and the forecast plan, straight from the controller — no broker and no Home Assistant required. It's
-gated behind a single shared password by default (`Web__RequireAuthentication`, true unless you
-deliberately turn it off for a trusted LAN): the host **refuses to start** if that's true and no hash
-is configured, rather than silently serving an unprotected UI.
+`Web:Enabled` serves a dashboard, every control Home Assistant has, charging-session history and the
+forecast plan, straight from the controller — no broker and no Home Assistant required. Disabled
+means *nothing is listening*: the process binds no socket at all, rather than serving an empty site.
 
-Generate the hash with the image itself — no configuration or listening socket involved, it just
-prints the hash and exits:
+**The default depends on the environment, deliberately.** Two files, two answers:
+
+| | `Web:Enabled` | `Web:RequireAuthentication` | Applies to |
+|---|---|---|---|
+| `appsettings.json` | `false` | `true` | Containers and anything else running as Production |
+| `appsettings.Development.json` | `true` | `false` | `dotnet run` and the VS Code debugger |
+
+So a clone serves the UI on `localhost:8080` with no login and no configuration — that is the
+[Get started](Get-Started) experience — while the published image starts headless until you turn the
+UI on yourself. The convenience is scoped to a developer machine instead of being shipped to every
+deployment.
+
+With `RequireAuthentication` true, every page redirects an anonymous visitor to a login form checked
+against `Web__PasswordHash`: one shared password for the whole UI, no per-user accounts. If it is
+true and no hash is configured, the host **refuses to start** rather than silently serving an
+unprotected UI — so enabling the UI in a container means setting *both* `Web__Enabled=true` and
+either a hash or `Web__RequireAuthentication=false`.
+
+In the compose deployment these arrive from `.env` under their own names —
+`WEB_ENABLED`, `WEB_PORT`, `WEB_REQUIRE_AUTHENTICATION`, `WEB_PASSWORD_HASH` — plus `COMPOSE_FILE`,
+which is what actually publishes the port. See [Full stack](Full-Stack).
+
+Generate the hash with the app itself — no configuration or listening socket involved, it just prints
+the hash and exits:
 
 ```bash
+# from a clone
+dotnet run --project src/Solax.Worker -- hash-password '<your password>'
+
+# or with the image
 docker run --rm ghcr.io/mpospisil/solax-controller:latest hash-password '<your password>'
 ```
 
@@ -62,13 +91,13 @@ never in `appsettings.json`, same as any other secret here.
 
 ## The two directories it writes to
 
-Both are relative to the app root inside the container, and both should be bind-mounted so they
-outlive the container.
+Both are relative to the app root — the worker's output directory when you run from source,
+`/app` inside the image, where they should be bind-mounted so they outlive the container.
 
 | Path | Contents | If you skip the mount |
 |---|---|---|
-| `/app/data` | Charging-session SQLite database | Session history is lost on the next `docker rm`. This is the one thing that cannot be regenerated. |
-| `/app/logs` | Rolling log files | Logs vanish with the container |
+| `data/` → `/app/data` | Charging-session SQLite database | Session history is lost on the next `docker rm`. This is the one thing that cannot be regenerated. |
+| `logs/` → `/app/logs` | Rolling log files | Logs vanish with the container |
 
 > [!WARNING]
 > **Silent failure if you get the ownership wrong.** If the host directory is not writable by uid
@@ -78,4 +107,4 @@ outlive the container.
 
 ---
 
-Previous: [Get started](Get-Started) · Next: [Platforms](Platforms)
+Previous: [Get started](Get-Started) · Next: [Docker](Docker)

@@ -1,8 +1,10 @@
 # Full stack
 
-Home Assistant and the MQTT broker are **optional** (issue #51) — the controller can be fully driven
-from its own [self-hosted web UI](#running-controller--web-ui-only) with neither running. This page
-covers both: the complete four-container-capable deployment, and the lighter one.
+*Advanced.* Home Assistant and the MQTT broker are **optional** (issue #51) — the controller can be
+fully driven from its own [self-hosted web UI](#running-controller--web-ui-only) with neither
+running, which is what [Get started](Get-Started) leaves you with. Add them when you already run Home
+Assistant and want the inverter and charger in it beside everything else. This page covers both: the
+complete four-container-capable deployment, and the lighter one.
 
 ```
                  Raspberry Pi 3 B  (arm64)

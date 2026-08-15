@@ -41,7 +41,7 @@ Non-secret settings live in `appsettings.json`. The API key never does.
 "Solcast": {
   "BaseUrl": "https://api.solcast.com.au/",
   "ResourceId": "your-solcast-resource-id",  // rooftop site id
-  "RefreshInterval": "12:00:00"              // hh:mm:ss between refreshes
+  "RefreshInterval": "03:00:00"              // hh:mm:ss between refreshes
 }
 ```
 
@@ -74,9 +74,11 @@ A real environment variable always takes precedence over `.env`.
 
 > [!WARNING]
 > **The free tier caps daily API calls.** This is why the forecast is cached locally and refreshed
-> only every **12 hours** by default. If you shorten `RefreshInterval`, keep it within your plan's
-> quota — check Solcast's current limits, which have changed over time. Exhausting the quota means
-> failed refreshes, not a broken controller, but the plan then runs on stale data.
+> only every **3 hours** by default — eight calls a day, raised from a twelve-hourly refresh when the
+> `Forecasted` mode landed, because a day plan built at breakfast is worthless by afternoon. If you
+> shorten `RefreshInterval` further, keep it within your plan's quota — check Solcast's current
+> limits, which have changed over time. Exhausting the quota means failed refreshes, not a broken
+> controller, but the plan then runs on stale data.
 
 > [!NOTE]
 > **Don't share one key between dev and production.** A development machine and a deployed Pi polling

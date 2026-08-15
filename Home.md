@@ -18,9 +18,13 @@ then applies decision logic to route surplus household energy into the car and t
 Because nothing round-trips through a vendor cloud, control keeps working during an internet outage
 and the decision cycle runs at LAN speed rather than cloud latency.
 
-It runs unattended as a long-lived process. The reference installation is Docker containers on a
-Raspberry Pi 3 B — the controller (with its own web UI) alone, or alongside Home Assistant and an
-MQTT broker. Both control surfaces are first-class; run either, both, or neither.
+The simplest way to run it is to clone the repository, set your two device addresses and
+`dotnet run` — that alone gives you live telemetry and the controller's own web UI, with no broker,
+no Home Assistant and no Docker involved. See [Get started](Get-Started).
+
+For unattended operation it runs as a long-lived process; the reference installation is Docker
+containers on a Raspberry Pi 3 B — the controller (with its own web UI) alone, or alongside Home
+Assistant and an MQTT broker. Both control surfaces are first-class; run either, both, or neither.
 
 ## Capabilities
 
@@ -51,19 +55,28 @@ MQTT broker. Both control surfaces are first-class; run either, both, or neither
 > inverter.
 
 > [!NOTE]
-> **Deploying is safe by default.** Starting the stack writes nothing to your hardware. Charge
+> **A first run is safe by default.** Starting the controller writes nothing to your hardware. Charge
 > control always boots in mode `Off` — whatever the config says — and takes control only when you
-> pick a mode in Home Assistant. No mode persists across a restart, so after a crash, power cut or
-> redeploy the charger is left exactly as its owner set it.
+> pick a mode, in the web UI or in Home Assistant. No mode persists across a restart, so after a
+> crash, power cut or redeploy the charger is left exactly as its owner set it.
 
 ## Where to next
 
+**Start here** — clone, configure, build, run. That is the whole first pass; nothing in the
+*Advanced* table below is needed for it.
+
 | Page | What's on it |
 |---|---|
-| [Get started](Get-Started) | Prerequisites, image tags, and your first container running |
-| [Configuration](Configuration) | Every environment variable, and the two directories it writes to |
+| [Get started](Get-Started) | Clone the repository, point it at your devices, build and run it |
+| [Configuration](Configuration) | Every setting, in both its file and environment form |
+| [Solcast](Solcast) | Optional solar forecasting — when to bother, and how to get a key |
+| [Troubleshooting](Troubleshooting) | Symptom → cause → fix |
+
+**Advanced** — for unattended operation, or a second control surface.
+
+| Page | What's on it |
+|---|---|
+| [Docker](Docker) | Image tags, and running the controller as a container |
 | [Platforms](Platforms) | Linux x64, Raspberry Pi and Windows Nano Server — and what differs |
 | [Full stack](Full-Stack) | Controller, Home Assistant and MQTT broker via Compose |
 | [MQTT](MQTT) | How the controller and Home Assistant actually talk |
-| [Solcast](Solcast) | Optional solar forecasting — when to bother, and how to get a key |
-| [Troubleshooting](Troubleshooting) | Symptom → cause → fix |

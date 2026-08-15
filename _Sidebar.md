@@ -1,13 +1,17 @@
 ### SolaX Local Controller
 
 - [Home](Home)
-- [Get started](Get-Started)
+- [Get started](Get-Started) — build & run
 - [Configuration](Configuration)
-- [Platforms](Platforms)
-- [Full stack](Full-Stack)
-- [MQTT](MQTT)
 - [Solcast](Solcast)
 - [Troubleshooting](Troubleshooting)
+
+**Advanced**
+
+- [Docker](Docker)
+- [Platforms](Platforms)
+- [Full stack](Full-Stack) — MQTT + HA
+- [MQTT](MQTT)
 
 ---
 
