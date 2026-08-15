@@ -139,6 +139,86 @@ Switch to `deploy.sh` at any point later to add Home Assistant and the broker �
 controller-only forecloses adding the rest of the stack afterward, and vice versa. All four
 combinations (UI only, MQTT only, both, neither) are supported.
 
+## Updating a running deployment
+
+**Updating is the same command as deploying.** From the developer machine, re-run the script for the
+workflow already deployed — there is no separate update path and nothing to do on the Pi itself.
+
+```bash
+./deploy/deploy.sh                    # workflow A
+./deploy/deploy-controller-only.sh    # workflow B
+```
+
+The script copies the compose files and `mosquitto.conf` from your local `deploy/`, pulls, and runs
+`docker compose up -d`. Compose compares each container against the image and configuration it should
+have and **recreates only what actually changed**, so an update with nothing new is a no-op and one
+with a new build restarts a single container.
+
+### What survives
+
+All of it. None of the state lives inside a container:
+
+- **`.env` is never copied** by either script — your secrets and site addresses are untouched
+- `data/sessions.db` — charging-session history
+- `logs/` — the controller's log files
+- `homeassistant/config/` — seeded on first deploy, never overwritten again
+- `mosquitto/config/passwd` — broker credentials
+
+`mosquitto.conf` and the compose files *are* overwritten every deploy, so edit those in the repo
+rather than on the Pi.
+
+### Two things to expect
+
+- **Home Assistant and the broker update too.** The pull covers every image in the active profiles,
+  not just the controller, so on workflow A `home-assistant:stable` moves to whatever it points at
+  now.
+- **Charge control returns to `Off`.** The worker always boots with no mode selected and the battery
+  hold disabled, so a mode that was active before the update is not active after it. The charger is
+  left exactly as it was until you choose again.
+
+A charging session in progress is not lost: on a clean stop it is closed and recorded with reason
+`ServiceStopped`, and charging afterwards becomes a new session.
+
+### Pinning and rolling back
+
+```bash
+./deploy/deploy.sh                              # latest from main
+IMAGE_TAG=1.0.0 ./deploy/deploy.sh              # a released version -- no "v"
+IMAGE_TAG=sha-abc1234 ./deploy/deploy.sh        # one specific build, immutable
+```
+
+A rollback is an update pointed at an older tag. `sha-` tags never move, which makes them the
+reliable thing to roll back *to*. Deploy from a checked-out git tag rather than your working branch,
+since the script copies the **local** `deploy/` tree:
+
+```bash
+git switch --detach v1.0.0 && IMAGE_TAG=1.0.0 ./deploy/deploy.sh
+```
+
+`v1.0.0` is the git tag; `1.0.0` is the image tag — the publish workflow strips the `v`, and
+`IMAGE_TAG=v1.0.0` fails with `manifest unknown`.
+
+### Changing settings instead of code
+
+`.env` is never copied, so a settings change happens on the Pi and then takes effect:
+
+```bash
+ssh martin@192.168.2.7 'nano /opt/solax/.env'
+ssh martin@192.168.2.7 'cd /opt/solax && docker compose up -d'
+```
+
+### Confirming the new build is live
+
+```bash
+ssh martin@192.168.2.7 'cd /opt/solax && docker compose logs solax-controller | grep "starting\."'
+```
+
+The worker logs its version and commit — `SolaX Local Controller 1.0.0 (31bf347) starting.` — so you
+can verify rather than assume. `0.0.0-dev` means a local build was deployed.
+
+Full detail, including what to do when an update goes wrong, is in
+[deploy/README.md](https://github.com/mpospisil/solax-controller/blob/main/deploy/README.md#updating-a-running-deployment).
+
 ## What appears in Home Assistant
 
 MQTT discovery auto-creates a device carrying a **Charge mode** select (`Off`, `Solar`, `Forecasted`,
