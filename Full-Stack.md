@@ -7,7 +7,7 @@ Assistant and want the inverter and charger in it beside everything else. This p
 complete four-container-capable deployment, and the lighter one.
 
 ```
-                 Raspberry Pi 3 B  (arm64)
+                   Raspberry Pi 5  (arm64)
     ┌────────────────────────────────────────────────────────────────────┐
     │ compose project "solax"        (all state on bind mounts)          │
     │                                                                    │
@@ -79,14 +79,16 @@ sudo chown 1883:1883 /opt/solax/mosquitto/config/passwd
 | mosquitto | `mosquitto` | none | 48m | MQTT broker between the controller and Home Assistant |
 | Home Assistant | `homeassistant` | `:8123` | 600m | Alternative control surface and dashboards |
 
-Those limits are sized for a 1 GB Pi 3 B, leaving roughly 170 MB for the OS and page cache. On a
-larger host you can raise or remove them. They only take effect if cgroup memory accounting is
-enabled — see [Platforms](Platforms).
+Those limits are sized for a 1 GB Pi 3 B, leaving roughly 170 MB for the OS and page cache. They are
+not resized for larger boards: on a 4 GB Pi 5 the same 848 MB is about a fifth of the machine, and
+you can raise or remove them. Keeping them is still worthwhile — a leaking container then hits its
+own ceiling and restarts, instead of the kernel OOM killer choosing a victim. They only take effect
+if cgroup memory accounting is enabled — see [Platforms](Platforms).
 
 ## Running controller + web UI only
 
 Deploy with `deploy-controller-only.sh` instead of `deploy.sh` and only `solax-controller` starts —
-no broker, no Home Assistant, roughly **200–250 MB of the reference Pi's 905**, against 848 MB for
+no broker, no Home Assistant, roughly **200–250 MB** against 848 MB for
 the full stack above. Everything the full stack can do from Home Assistant — telemetry, every
 control, charging-session history, the forecast plan — is on the controller's own dashboard at
 `http://<host>:8090` instead, with nothing in `.env` needed to arrange that.

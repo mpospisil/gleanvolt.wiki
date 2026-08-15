@@ -18,9 +18,13 @@ The straightforward case — nothing platform-specific beyond the uid 1654 owner
 
 ## Raspberry Pi — `linux/arm64`
 
-Raspberry Pi OS ships with **cgroup memory accounting disabled**, and without it every `mem_limit` is
-silently ignored — which on a 1 GB board is the difference between one container being killed and the
-whole box thrashing.
+Raspberry Pi OS ships with **cgroup memory accounting disabled** — the firmware prepends
+`cgroup_disable=memory` to the kernel command line, so it appears in `/proc/cmdline` while no file on
+the boot partition mentions it. Without it every `mem_limit` is silently ignored: `docker inspect`
+records `Memory=0` and `docker stats` shows `0B / 0B` for every container. On a 1 GB board that is
+the difference between one container being killed and the whole box thrashing; on a 4 GB one you
+mainly lose the per-container figures you need to diagnose a leak. Required on a Pi 5 as much as on a
+Pi 3 — what you append below lands after the firmware's copy, and the later parameter wins.
 
 ```bash
 sudo cp /boot/firmware/cmdline.txt /boot/firmware/cmdline.txt.bak

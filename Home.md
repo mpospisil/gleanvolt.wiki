@@ -23,7 +23,7 @@ The simplest way to run it is to clone the repository, set your two device addre
 no Home Assistant and no Docker involved. See [Get started](Get-Started).
 
 For unattended operation it runs as a long-lived process; the reference installation is Docker
-containers on a Raspberry Pi 3 B — the controller (with its own web UI) alone, or alongside Home
+containers on a Raspberry Pi 5 — the controller (with its own web UI) alone, or alongside Home
 Assistant and an MQTT broker. Both control surfaces are first-class; run either, both, or neither.
 
 ## Capabilities
