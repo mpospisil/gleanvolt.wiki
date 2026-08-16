@@ -45,7 +45,7 @@ user, uid **1654** — the container cannot write to them otherwise.
 mkdir -p /opt/solax/{data,logs}
 sudo chown -R 1654:1654 /opt/solax/data /opt/solax/logs
 
-docker run -d --name solax-controller --restart unless-stopped \
+docker run -d --name solax-controller --restart on-failure \
   -e TZ=Europe/Prague \
   -e Solax__Inverter__Host=192.168.2.10 \
   -e Solax__EvCharger__Host=192.168.2.6 \
@@ -77,7 +77,7 @@ and exits — then pass the **hash**, never the password:
 ```bash
 docker run --rm ghcr.io/mpospisil/solax-controller:latest hash-password '<your password>'
 
-docker run -d --name solax-controller --restart unless-stopped \
+docker run -d --name solax-controller --restart on-failure \
   -e TZ=Europe/Prague \
   -e Solax__Inverter__Host=192.168.2.10 \
   -e Solax__EvCharger__Host=192.168.2.6 \
@@ -117,7 +117,40 @@ is in: `Web UI enabled; listening on port 8090, login not required`. With `Web__
 is no such line, nothing on 8090 and no socket in `ss -ltnp`; that is the expected state, not a
 fault.
 
-## 4. Move up to Compose
+## 4. Stopping it
+
+Ask the service to stop rather than killing it. The **Health** page in the web UI has a **Stop
+service** button (Home Assistant gets one too), and `docker stop solax-controller` does the same
+thing. All three run the same graceful shutdown: the charger's current setpoint is returned to the
+pause current, the open charging session is closed and written, the session store is flushed.
+
+**`docker kill`, `docker rm -f` and `kill -9` skip all of it.** Little is lost from disk — SQLite is
+crash-safe here and the log is written unbuffered — but nothing revokes the charging current, so a
+car keeps drawing at whatever the controller last wrote until something else changes it.
+
+`--restart on-failure` above is what makes a stop stay a stop. The controller sets its exit code
+deliberately so the policy can tell the two cases apart:
+
+| How the run ended | Exit code | What Docker does |
+|---|---|---|
+| **Stop service** in the UI or Home Assistant | `0` | leaves it down until you start it |
+| `docker stop` | — | leaves it down (a manual stop always wins) |
+| Reboot, daemon restart, `docker restart` | `143` | starts it again |
+| Crash, OOM kill, power cut | non-zero | starts it again |
+
+With `--restart unless-stopped` instead, the Stop button becomes a restart button — the container
+comes back a second later. Start it again with `docker start solax-controller`.
+
+Every run that ends properly says so on its last line:
+
+```
+SolaX Local Controller stopped cleanly at the request of Web UI. Exiting with code 0: …
+SolaX Local Controller stopped cleanly after a termination signal. Exiting with code 143: …
+```
+
+A log that ends without one of those is a run that died.
+
+## 5. Move up to Compose
 
 A single `docker run` is fine for a first look, but the repository ships a Compose deployment that
 keeps configuration in one `.env` file on the target and can start Home Assistant and an MQTT broker

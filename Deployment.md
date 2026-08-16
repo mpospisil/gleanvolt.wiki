@@ -219,12 +219,94 @@ can verify rather than assume. `0.0.0-dev` means a local build was deployed.
 Full detail, including what to do when an update goes wrong, is in
 [deploy/README.md](https://github.com/mpospisil/solax-controller/blob/main/deploy/README.md#updating-a-running-deployment).
 
+## Stopping and starting the controller
+
+Ask it to stop; don't kill it. Three ways, all the same shutdown:
+
+| From | How |
+|---|---|
+| The web UI | **Health** page → **Stop service**, then confirm |
+| Home Assistant | the device's **Stop service** button, in its *Configuration* section |
+| A shell on the Pi | `docker compose stop solax-controller` |
+
+Each returns the charger's setpoint to the pause current, closes and writes the open charging
+session, flushes the store and disconnects cleanly. **Killing it instead — `docker kill`, `docker rm
+-f`, pulling the plug — skips all of that.** Almost nothing is lost from disk, but nothing revokes the
+charging current either: the car keeps drawing at whatever was last written.
+
+A stop from the UI or Home Assistant is a *stop*, not a restart. Nothing brings it back on its own —
+that is the point — so starting it again means a shell:
+
+```bash
+ssh martin@192.168.2.7
+cd /opt/solax
+
+docker compose start solax-controller
+docker compose ps                          # State should read "running"
+```
+
+`docker compose up -d` works too, which is why a deploy also starts a service that was stopped this
+way. Either way it comes back in charge mode `Off`, like any other restart.
+
+> **While it is stopped there is no web UI and no Home Assistant integration** — the service *is* both
+> of them, so neither can start it back. A future version may replace the stop with a standby mode
+> that keeps the UI up to host a **Start** button.
+
+### A reboot still brings it back
+
+`docker-compose.yml` runs the controller under `restart: on-failure`, and the worker chooses its exit
+code so that policy can tell a deliberate stop from everything else:
+
+| How the run ended | Exit code | What Docker does |
+|---|---|---|
+| **Stop service** pressed | `0` | leaves it down until you start it |
+| `docker compose stop` | — | leaves it down (a manual stop always wins) |
+| Reboot, daemon restart, `docker compose restart` | `143` | starts it again |
+| Crash, OOM kill, power cut | non-zero | starts it again |
+
+So a Pi coming back from a power cut or a reboot brings the controller with it, exactly as before —
+only a stop somebody actually asked for is respected as one.
+
+### How long it takes, and how to check it worked
+
+Usually a second or two, but a Modbus read already in flight cannot notice the stop until it times
+out, and a device that has gone quiet costs 5 seconds per unanswered exchange. A stop measured on a
+live system took **19 seconds** with nothing charging, purely because the EV charger went silent for
+one poll. `stop_grace_period: 60s` covers that, and the charger-release step gives up after 10
+seconds rather than spending the whole budget:
+
+```
+[WRN] Gave up pausing the charger on shutdown after 00:00:10 — it is not answering. It may
+      still be charging under our last setpoint until something else changes it.
+```
+
+**That line means a car may still be drawing** — check the charger itself.
+
+Every run that ends properly closes with one of these, so a log that ends without one is a run that
+died rather than stopped:
+
+```bash
+ssh martin@192.168.2.7 'grep -h -E "starting\.|stopped cleanly" /opt/solax/logs/solax-*.log | tail'
+```
+
+```
+SolaX Local Controller stopped cleanly at the request of Web UI. Exiting with code 0: …
+SolaX Local Controller stopped cleanly after a termination signal. Exiting with code 143: …
+```
+
+That matters here more than elsewhere: the Pi's journal is RAM-only, so after a reboot the
+controller's own log files in `/opt/solax/logs` are the only surviving account of what happened.
+
 ## What appears in Home Assistant
 
 MQTT discovery auto-creates a device carrying a **Charge mode** select (`Off`, `Solar`, `Forecasted`,
 `FastNoBattery`), sensors for solar power and surplus, battery SOC, grid power and EV charging
 current, and binary sensors for whether the car is connected and charging. The running build shows on
 the device page as its software version.
+
+There is also a **Stop service** button, in the device's *Configuration* section rather than on the
+dashboard card. It shuts the controller down gracefully — and it is one-way from Home Assistant,
+which cannot start it again; see [Stopping and starting the controller](#stopping-and-starting-the-controller).
 
 An availability topic means Home Assistant marks the device unavailable if the controller stops,
 rather than showing stale values. See [MQTT](MQTT) for how that works.

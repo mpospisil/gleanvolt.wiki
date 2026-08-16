@@ -77,7 +77,7 @@ hosts. Your Docker daemon must be in **Windows containers** mode.
 > unavailable — you must give a **Windows** zone id, not an IANA one.
 
 ```bat
-docker run -d --name solax-controller --restart unless-stopped ^
+docker run -d --name solax-controller --restart on-failure ^
   -e Controller__TimeZone="Central Europe Standard Time" ^
   -e Solax__Inverter__Host=192.168.2.10 ^
   -e Solax__EvCharger__Host=192.168.2.6 ^

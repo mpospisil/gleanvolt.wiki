@@ -22,6 +22,11 @@ looks healthy while doing the wrong thing.
 | Forecast sensors stay empty | No Solcast credentials | Optional feature — see [Solcast](Solcast) |
 | Version reads `0.0.0-dev` | A local build, not a CI-published image | Pull from GHCR rather than building on the host |
 | Entities missing in Home Assistant | Discovery messages not arriving | Tap the broker — see [MQTT](MQTT) |
+| Controller not running, and the log ends with `stopped cleanly at the request of…` | Somebody pressed **Stop service**. Working as designed — it stays down | `docker compose start solax-controller`; see [Deployment](Deployment#stopping-and-starting-the-controller) |
+| It comes straight back after pressing **Stop service** | Restart policy is `unless-stopped` (or `always`), which restarts on any exit | Use `restart: on-failure`, which reads the exit code — see [Docker](Docker) |
+| Controller gone with **no** `stopped cleanly` line at the end of the log | The process died rather than stopped — killed, OOM, or the power went | The absence of that line *is* the diagnosis; check `docker inspect --format '{{.State.ExitCode}} {{.State.OOMKilled}}'` and `mem_limit` |
+| `Gave up pausing the charger on shutdown after 00:00:10` | The charger stopped answering Modbus while the service was shutting down | **A car may still be drawing** at the last setpoint — check the charger. The deadline is deliberate: waiting longer risks a SIGKILL mid-write |
+| Shutdown takes 20 s or more | A Modbus read already in flight can't see the stop until it times out; a silent device costs 5 s per exchange | Expected. `stop_grace_period` is 60s to cover it |
 
 ## Reading the startup log
 
@@ -29,7 +34,16 @@ The first line names the running build, e.g. `1.0.0 (31bf347)`. That same string
 device's software version in Home Assistant, so a mismatch between the two tells you the container
 you are looking at is not the one Home Assistant is talking to.
 
+A run that ends properly also names *how* it ended, on its last line — either
+`stopped cleanly at the request of <surface>` (exit code 0, stays down) or
+`stopped cleanly after a termination signal` (exit code 143, comes back). **A log that ends without
+either one is a run that died**, which on a Pi is often the only evidence there is: the journal is
+RAM-only, so it does not survive the reboot and these files do.
+
 ```bash
+# how the last few runs began and ended, in order
+grep -h -E "starting\.|stopped cleanly" logs/solax-*.log | tail
+
 docker compose logs -f solax-controller
 docker compose ps
 docker stats --no-stream

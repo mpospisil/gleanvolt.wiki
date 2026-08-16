@@ -39,14 +39,25 @@ the device and all its entities automatically. You do not hand-configure sensors
 
 What appears is a single device with a **Charge mode** select, a **Battery discharge hold** switch,
 settable numbers (daily EV target, session energy target, minimum battery SOC), a set of sensors for
-solar, battery, grid and EV figures, and binary sensors for whether the car is connected and
-charging.
+solar, battery, grid and EV figures, binary sensors for whether the car is connected and charging,
+and a **Stop service** button.
+
+That last one is published with `entity_category: config`, so it lands in the device's
+*Configuration* section rather than on the auto-generated dashboard card — the right amount of
+friction for a control that cannot be undone from here. Only an exact `PRESS` payload on its topic
+acts, so a stray retained message cannot take the controller off the air. Pressing it shuts the
+service down gracefully; since the service is what speaks MQTT, nothing in Home Assistant can start
+it again — that needs a shell on the host. See
+[Deployment](Deployment#stopping-and-starting-the-controller).
 
 ### Availability
 
 The controller also publishes to an **availability topic**. If it stops, Home Assistant marks the
 whole device unavailable rather than leaving the last values on screen looking current. A dashboard
 that has gone grey is telling you the controller is down.
+
+This is also the acknowledgement you get for the **Stop service** button: a button has no state to
+report, so the device simply going unavailable a moment after the press is how you know it worked.
 
 ## Settings
 

@@ -38,6 +38,7 @@ which your hardware fits.
 - **Self-hosted web UI** — a dashboard served by the controller itself on `:8090`, on by default and needing no configuration: live telemetry, every control, charging-session history and the forecast plan, no Home Assistant or broker required. A password is an [optional extra](Configuration), not a prerequisite. See [Deployment](Deployment).
 - **Home Assistant integration** over [MQTT](MQTT) discovery, with runtime mode control and full telemetry.
 - **Charging session history** — every controlled session recorded to local SQLite: when it ran, which strategy drove it, and how much energy came from solar, grid and battery.
+- **A graceful stop from either surface** — stopping the service from the web UI or Home Assistant releases the charger, closes the open session and flushes the store, none of which happens if the process is killed. It then stays stopped until you start it again, while a reboot or power cut still brings it straight back. See [Deployment](Deployment#stopping-and-starting-the-controller).
 
 ## Hardware targets
 

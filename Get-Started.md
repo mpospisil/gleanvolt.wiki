@@ -95,6 +95,11 @@ container, because it needs no broker, credentials or onboarding to be useful. S
 an advanced option, and `Web__Enabled=false` is what turns the UI off. See
 [Configuration](Configuration).
 
+To stop it, `Ctrl+C` is fine — or use **Stop service** on the UI's Health page, which runs the same
+graceful shutdown and is the only way to stop it once it is running unattended. Either way the last
+line of the log says the run ended on purpose; see [Deployment](Deployment#stopping-and-starting-the-controller)
+for what that buys you and why killing the process instead is worth avoiding.
+
 ## 5. Read the telemetry before enabling anything that writes
 
 Leave the charge mode on `Off` until the numbers match what your inverter's own display and the SolaX
