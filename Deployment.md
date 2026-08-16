@@ -48,8 +48,8 @@ committed and never copied by the deploy script — you create it once, by hand.
 IMAGE_TAG=latest
 
 TZ=Europe/Prague
-INVERTER_HOST=192.168.2.6
-EV_CHARGER_HOST=192.168.2.10
+INVERTER_HOST=192.168.2.10
+EV_CHARGER_HOST=192.168.2.6
 
 # optional — without these, forecast refreshes are skipped
 SOLCAST_API_KEY=
@@ -113,8 +113,8 @@ This is the whole of the required `.env` — there is no second list:
 
 ```bash
 TZ=Europe/Prague               # your timezone
-INVERTER_HOST=192.168.2.6      # your inverter's address
-EV_CHARGER_HOST=192.168.2.10   # your charger's address
+INVERTER_HOST=192.168.2.10      # your inverter's address
+EV_CHARGER_HOST=192.168.2.6   # your charger's address
 ```
 
 Nothing about the web UI needs setting: it is on by default on `:8090`, with the port published by

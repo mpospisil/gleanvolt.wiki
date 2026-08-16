@@ -13,8 +13,8 @@ Everything below assumes Docker Engine with the Compose v2 plugin, and the same 
 docker --version
 docker compose version
 
-nc -vz 192.168.2.6  502   # inverter
-nc -vz 192.168.2.10 502   # EV charger
+nc -vz 192.168.2.10 502   # inverter
+nc -vz 192.168.2.6  502   # EV charger
 ```
 
 ## 1. Pick your image tag
@@ -47,8 +47,8 @@ sudo chown -R 1654:1654 /opt/solax/data /opt/solax/logs
 
 docker run -d --name solax-controller --restart unless-stopped \
   -e TZ=Europe/Prague \
-  -e Solax__Inverter__Host=192.168.2.6 \
-  -e Solax__EvCharger__Host=192.168.2.10 \
+  -e Solax__Inverter__Host=192.168.2.10 \
+  -e Solax__EvCharger__Host=192.168.2.6 \
   -p 8090:8090 \
   -v /opt/solax/data:/app/data \
   -v /opt/solax/logs:/app/logs \
@@ -79,8 +79,8 @@ docker run --rm ghcr.io/mpospisil/solax-controller:latest hash-password '<your p
 
 docker run -d --name solax-controller --restart unless-stopped \
   -e TZ=Europe/Prague \
-  -e Solax__Inverter__Host=192.168.2.6 \
-  -e Solax__EvCharger__Host=192.168.2.10 \
+  -e Solax__Inverter__Host=192.168.2.10 \
+  -e Solax__EvCharger__Host=192.168.2.6 \
   -e Web__PasswordHash='<the hash>' \
   -p 8090:8090 \
   -v /opt/solax/data:/app/data \

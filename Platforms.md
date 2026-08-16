@@ -79,8 +79,8 @@ hosts. Your Docker daemon must be in **Windows containers** mode.
 ```bat
 docker run -d --name solax-controller --restart unless-stopped ^
   -e Controller__TimeZone="Central Europe Standard Time" ^
-  -e Solax__Inverter__Host=192.168.2.6 ^
-  -e Solax__EvCharger__Host=192.168.2.10 ^
+  -e Solax__Inverter__Host=192.168.2.10 ^
+  -e Solax__EvCharger__Host=192.168.2.6 ^
   -v C:\solax\data:C:\app\data ^
   -v C:\solax\logs:C:\app\logs ^
   ghcr.io/mpospisil/solax-controller:latest

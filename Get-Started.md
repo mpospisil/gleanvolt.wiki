@@ -23,8 +23,17 @@ Check the last one first. The controller cannot poll what it cannot reach, and a
 looks identical to a wrong register map — you will waste an afternoon on the wrong problem.
 
 ```bash
-nc -vz 192.168.2.6  502   # inverter
-nc -vz 192.168.2.10 502   # EV charger
+nc -vz 192.168.2.10 502   # inverter
+nc -vz 192.168.2.6  502   # EV charger
+
+Both devices answer on port 502, so this check passes even if the two addresses are the wrong way
+round -- and that mistake is unpleasant to diagnose: SOC freezes at some constant, solar and grid sit
+at 0, and the charger reads permanently "Unknown". Confirm which is which before trusting either
+value. The charger serves its own web page, which identifies it:
+
+```bash
+curl -s http://<address>/ | head -20    # the EV charger's page mentions "chargeweb"
+```
 ```
 
 Substitute your own addresses. If these fail, fix that before going further: Modbus TCP is off by
@@ -51,8 +60,8 @@ IP addresses in the `Solax` section with your own — the shipped values are the
 ```jsonc
 "Solax": {
   "PollIntervalSeconds": 5,
-  "Inverter":  { "Host": "192.168.2.6",  "Port": 502, "UnitId": 1 },
-  "EvCharger": { "Host": "192.168.2.10", "Port": 502, "UnitId": 1 }
+  "Inverter":  { "Host": "192.168.2.10",  "Port": 502, "UnitId": 1 },
+  "EvCharger": { "Host": "192.168.2.6", "Port": 502, "UnitId": 1 }
 }
 ```
 
@@ -60,8 +69,8 @@ Everything else in that file has a working default. If you would rather not edit
 same two settings can come from the environment instead — `:` becomes `__`:
 
 ```bash
-export Solax__Inverter__Host=192.168.2.6
-export Solax__EvCharger__Host=192.168.2.10
+export Solax__Inverter__Host=192.168.2.10
+export Solax__EvCharger__Host=192.168.2.6
 ```
 
 On **Windows** also set `Controller__TimeZone` to a Windows zone id (`Central Europe Standard Time`),
