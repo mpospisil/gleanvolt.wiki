@@ -55,6 +55,12 @@ EV_CHARGER_HOST=192.168.2.6
 SOLCAST_API_KEY=
 SOLCAST_RESOURCE_ID=
 
+# optional — the weather each charging session ran in, two API calls per session. Without all
+# three, no weather call is made and sessions are recorded without it. See Weather.
+WEATHER_API_KEY=
+WEATHER_LATITUDE=
+WEATHER_LONGITUDE=
+
 # WORKFLOW A ONLY. Omit this whole block for workflow B (controller + web UI); the
 # controller-only script never reads it and never looks for a broker.
 #HOMEASSISTANT_ENABLED=true

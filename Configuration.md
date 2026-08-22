@@ -38,6 +38,7 @@ Controller:TimeZone    →   Controller__TimeZone
 | `HomeAssistant__BrokerHost` | | MQTT broker hostname — the compose service name, not `localhost` |
 | `HomeAssistant__Username`<br>`HomeAssistant__Password` | | Broker credentials; must match the broker's password file. Only needed if `HomeAssistant__Enabled` is true. |
 | `Solcast__ApiKey`<br>`Solcast__ResourceId` | | Optional — needed only for the `Forecasted` mode. See [Solcast](Solcast). |
+| `Weather__ApiKey`<br>`Weather__Latitude`<br>`Weather__Longitude` | | Optional — records the weather each charging session ran in. Nothing in charge control reads it. See [Weather](Weather). |
 | `ChargeControl__DryRun` | **Writes** | Simulate charger writes instead of performing them |
 | `BatteryHold__Enabled`<br>`BatteryHold__DryRun` | **Writes** | Off and dry-run by default. Verify registers first. |
 

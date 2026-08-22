@@ -36,6 +36,7 @@ which your hardware fits.
 - **Fast charge without the battery** — a "I leave in an hour" mode that pulls maximum current from PV and grid, holds the battery out of it, and returns to `Off` by itself when the car is full.
 - **Targeted charging** — "15 kWh in the car by 17:00, and use as little grid as you can". The car is paced across the whole window at the rate the deadline needs, taking every watt of sun above that rate for free, because the charger can only use the sun that shines *while it runs*. On a forecast the sun can cover, a target set at 02:00 buys nothing overnight and starts when the surplus first clears the charger's minimum. It returns itself to `Off` once the energy is delivered.
 - **Solar forecasting** via a cached [Solcast](Solcast) forecast, logged against actual generation.
+- **The weather each session ran in** — optional, via [OpenWeatherMap](Weather): the conditions at each end of a session and the day's daylight window, so a finished session can be read against the day it happened on rather than only against the forecast.
 - **Self-hosted web UI** — a dashboard served by the controller itself on `:8090`, on by default and needing no configuration: live telemetry, every control, charging-session history and the forecast plan, no Home Assistant or broker required. A password is an [optional extra](Configuration), not a prerequisite. See [Deployment](Deployment).
 - **Home Assistant integration** over [MQTT](MQTT) discovery, with runtime mode control and full telemetry.
 - **Charging session history** — every controlled session recorded to local SQLite: when it ran, which strategy drove it, and how much energy came from solar, grid and battery.
@@ -74,6 +75,7 @@ which your hardware fits.
 | [Get started](Get-Started) | Clone the repository, point it at your devices, build and run it |
 | [Configuration](Configuration) | Every setting, in both its file and environment form |
 | [Solcast](Solcast) | Optional solar forecasting — when to bother, and how to get a key |
+| [Weather](Weather) | Optional weather on each recorded session — what it answers, and how to get a key |
 | [Troubleshooting](Troubleshooting) | Symptom → cause → fix |
 
 **Advanced** — for unattended operation, or a second control surface.

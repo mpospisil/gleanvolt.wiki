@@ -114,6 +114,7 @@ Each of these is independent, and none is required for the above.
 | Next step | What it adds | Where |
 |---|---|---|
 | Solcast API key | The forecast-driven `Forecasted` charge mode | [Solcast](Solcast) |
+| OpenWeatherMap key | The weather recorded with each charging session | [Weather](Weather) |
 | Run it in Docker | Unattended operation with no SDK on the target machine | [Docker](Docker) |
 | Raspberry Pi or Windows host | The per-platform things that actually break setups | [Platforms](Platforms) |
 | MQTT broker + Home Assistant | A second control surface beside the web UI | [Deployment](Deployment) · [MQTT](MQTT) |

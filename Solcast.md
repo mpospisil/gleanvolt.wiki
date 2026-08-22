@@ -94,4 +94,4 @@ dependency that can degrade, and it degrades to "yesterday's plan" rather than t
 
 ---
 
-Previous: [MQTT](MQTT) · Next: [Troubleshooting](Troubleshooting)
+Previous: [MQTT](MQTT) · Next: [Weather](Weather)

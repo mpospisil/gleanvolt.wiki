@@ -4,6 +4,7 @@
 - [Get started](Get-Started) — build & run
 - [Configuration](Configuration)
 - [Solcast](Solcast)
+- [Weather](Weather)
 - [Troubleshooting](Troubleshooting)
 
 **Advanced**
