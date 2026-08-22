@@ -37,10 +37,19 @@ The controller uses **Home Assistant MQTT Discovery**. On connect it publishes c
 under the discovery prefix describing each entity it offers; Home Assistant reads those and creates
 the device and all its entities automatically. You do not hand-configure sensors.
 
-What appears is a single device with a **Charge mode** select, a **Battery discharge hold** switch,
-settable numbers (daily EV target, session energy target, minimum battery SOC), a set of sensors for
-solar, battery, grid and EV figures, binary sensors for whether the car is connected and charging,
-and a **Stop service** button.
+What appears is a single device with a row of **charging buttons** — *Charge from solar*, *Charge from
+forecast*, *Charge fast*, *Activate target* and *Charge off* — a read-only **Charge mode** sensor
+saying which one is driving, a **Battery discharge hold** switch, settable numbers (daily EV target,
+session energy target, minimum battery SOC, target energy and departure time), a set of sensors for
+solar, battery, grid, EV and targeted-charge figures, binary sensors for whether the car is connected
+and charging, and a **Stop service** button.
+
+> Charging is started by a **button**, not by picking a mode from a select. A select is a statement of
+> intent that waits for the world to agree with it — chosen while the charger sat in `Green` it did
+> nothing at all, which was the single most common "it isn't working" report this project produced. A
+> button writes the charger's use-mode as part of pressing it, so something happens. **Charge mode** is
+> now a sensor that reports what a button did, and it moves on its own when a self-ending mode
+> finishes.
 
 That last one is published with `entity_category: config`, so it lands in the device's
 *Configuration* section rather than on the auto-generated dashboard card — the right amount of

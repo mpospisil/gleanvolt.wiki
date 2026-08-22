@@ -34,6 +34,7 @@ which your hardware fits.
 - **Surplus-aware EV charging** — ramps charge current up and down to track available household surplus.
 - **Battery discharge hold** — stops the home battery serving house load, so the car charges from PV and grid while the battery still absorbs surplus.
 - **Fast charge without the battery** — a "I leave in an hour" mode that pulls maximum current from PV and grid, holds the battery out of it, and returns to `Off` by itself when the car is full.
+- **Targeted charging** — "15 kWh in the car by 17:00, and use as little grid as you can". The car is paced across the whole window at the rate the deadline needs, taking every watt of sun above that rate for free, because the charger can only use the sun that shines *while it runs*. On a forecast the sun can cover, a target set at 02:00 buys nothing overnight and starts when the surplus first clears the charger's minimum. It returns itself to `Off` once the energy is delivered.
 - **Solar forecasting** via a cached [Solcast](Solcast) forecast, logged against actual generation.
 - **Self-hosted web UI** — a dashboard served by the controller itself on `:8090`, on by default and needing no configuration: live telemetry, every control, charging-session history and the forecast plan, no Home Assistant or broker required. A password is an [optional extra](Configuration), not a prerequisite. See [Deployment](Deployment).
 - **Home Assistant integration** over [MQTT](MQTT) discovery, with runtime mode control and full telemetry.
