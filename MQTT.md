@@ -39,10 +39,10 @@ the device and all its entities automatically. You do not hand-configure sensors
 
 What appears is a single device with a row of **charging buttons** — *Charge from solar*, *Charge from
 forecast*, *Charge fast*, *Activate target* and *Charge off* — a read-only **Charge mode** sensor
-saying which one is driving, a **Battery discharge hold** switch, settable numbers (daily EV target,
-session energy target, minimum battery SOC, target energy and departure time), a set of sensors for
-solar, battery, grid, EV and targeted-charge figures, binary sensors for whether the car is connected
-and charging, and a **Stop service** button.
+saying which one is driving, a **Battery discharge hold** switch, the settable controls those buttons
+apply (daily EV target, session energy target, minimum battery SOC, and the target and fast-charge
+entities described below), a set of sensors for solar, battery, grid, EV, targeted- and fast-charge
+figures, binary sensors for whether the car is connected and charging, and a **Stop service** button.
 
 > Charging is started by a **button**, not by picking a mode from a select. A select is a statement of
 > intent that waits for the world to agree with it — chosen while the charger sat in `Green` it did
@@ -58,6 +58,70 @@ acts, so a stray retained message cannot take the controller off the air. Pressi
 service down gracefully; since the service is what speaks MQTT, nothing in Home Assistant can start
 it again — that needs a shell on the host. See
 [Deployment](Deployment#stopping-and-starting-the-controller).
+
+### Fast charging: how much, and when
+
+*Charge fast* used to be a button and nothing else: press it, and the car charged at the maximum
+current until it was full. It still does exactly that if you leave the four entities beside it alone —
+but they let you say two more things.
+
+| Entity | What it is for |
+|---|---|
+| **Fast basis** | `Full` (the default — the car decides), `Energy`, or `Soc`. Picks which of the next two boxes is read. |
+| **Fast energy** | How many kWh to deliver before stopping. Read under `Energy`. |
+| **Fast target SOC** | What state of charge to stop at. Read under `Soc`. |
+| **Fast departure** | When you need the car. Empty means charge straight away. |
+
+Nothing happens when you change them. **Press *Charge fast* to apply them**, the same way *Activate
+target* applies the targeted controls — an amount typed and not pressed is not a charge.
+
+**How much.** Under `Energy` or `Soc` the charge stops at the figure you gave rather than when the car
+is full. Whichever comes first wins: a car that reaches its own limit at 12 kWh of the 20 you asked
+for ends there and says so. A battery target needs the car's usable capacity configured
+(`Vehicle:BatteryCapacityKWh`) and a reading from the car; it is converted to kWh **once**, when you
+press the button, and a later reading from the car does not move a charge already half delivered.
+
+**When.** Give it a departure and the charge is held back, starting as late as it can and still finish
+15 minutes before you go. Watch **Fast start** for the computed time.
+
+> **Why you would want that: the pack.** A lithium cell ages faster the longer it is held at a high
+> state of charge, so the points above 80% are worth buying as late as possible. The charge itself
+> takes two or three hours; it is the *sitting* at 95% overnight that does the damage. Pressing the
+> button at 22:00 for an 07:00 departure turns nine hours up there into about twenty minutes.
+
+It changes **when**, never **how** — when it runs, it runs flat out. Anything that paces a charge or
+waits for cheaper sun is the targeted mode, and the two are separate on purpose.
+
+A few things worth knowing:
+
+- **A departure needs an amount.** With the basis on `Full` there is nothing to work back from, so the
+  press is refused and logged rather than quietly charging at once.
+- **The start time moves.** It is recomputed every poll: later as energy goes in, and earlier the
+  moment the car turns out to draw less than the charger offers. Before the car draws anything the
+  figure is the installation's maximum and the log says so.
+- **Not enough time?** It charges flat out from now and reports how far short it will fall.
+- **Nothing survives a restart** — not the mode, the amount, or the departure. A charge deferred to
+  04:00 and lost to an evening restart is discovered at 07:00 with a car that never charged. Set it
+  again after restarting the stack.
+
+**Fast delivered**, **Fast target** and **Fast start** report progress while a limited charge runs.
+All three are absent when the mode is charging with no amount set, which is how the dashboard shows
+"the car decides".
+
+### The battery hold during a fast charge
+
+A fast charge **arms the discharge hold when it starts charging**, and releases it when the charge
+ends for any reason — you pressed *Charge off*, the car finished, the amount was delivered, the car
+was unplugged.
+
+In between, the **Battery discharge hold** switch is yours: turn it off and the pack is allowed to
+help, while the car keeps charging at maximum. Two consequences worth knowing:
+
+- A hold you had switched **on before** starting is off when the charge ends. The mode releases the
+  hold on the way out rather than remembering what the switch said an hour ago.
+- A charge **deferred** to a departure does not arm the hold while it waits — only when it actually
+  starts charging. Otherwise a charge scheduled for 04:00 would lock the pack out of serving the house
+  from the moment you pressed the button.
 
 ### Availability
 

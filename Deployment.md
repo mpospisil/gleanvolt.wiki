@@ -305,10 +305,14 @@ controller's own log files in `/opt/solax/logs` are the only surviving account o
 
 ## What appears in Home Assistant
 
-MQTT discovery auto-creates a device carrying a **Charge mode** select (`Off`, `Solar`, `Forecasted`,
-`FastNoBattery`), sensors for solar power and surplus, battery SOC, grid power and EV charging
-current, and binary sensors for whether the car is connected and charging. The running build shows on
-the device page as its software version.
+MQTT discovery auto-creates a device carrying a **button per strategy** — *Charge from solar*, *Charge
+from forecast*, *Charge fast*, *Activate target* and *Charge off* — a read-only **Charge mode** sensor
+saying which one is driving, the controls those buttons apply, sensors for solar power and surplus,
+battery SOC, grid power and EV charging current, and binary sensors for whether the car is connected
+and charging. The running build shows on the device page as its software version.
+
+Charging is started by a button rather than by picking a mode from a select; see
+[MQTT](MQTT#discovery--why-you-write-no-yaml) for why, and for what each control does.
 
 There is also a **Stop service** button, in the device's *Configuration* section rather than on the
 dashboard card. It shuts the controller down gracefully — and it is one-way from Home Assistant,
