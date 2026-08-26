@@ -26,8 +26,8 @@ Controller:TimeZone    →   Controller__TimeZone
 
 | Variable | | Meaning |
 |---|---|---|
-| `Solax__Inverter__Host` | **Required** | Inverter IP address on the LAN |
-| `Solax__EvCharger__Host` | **Required** | EV charger IP address |
+| `Pv__Inverter__Host` | **Required** | Inverter IP address on the LAN |
+| `Pv__Chargers__0__Host` | **Required** | EV charger IP address |
 | `TZ` | *Linux* | Local timezone, IANA id — e.g. `Europe/Prague` |
 | `Controller__TimeZone` | **Windows** | Windows zone id. Leave empty on Linux — see [Platforms](Platforms). |
 | `Web__Enabled` | | Serve the controller's own web UI — see below. **On by default**; set `false` to bind no socket at all. |
@@ -38,9 +38,60 @@ Controller:TimeZone    →   Controller__TimeZone
 | `HomeAssistant__BrokerHost` | | MQTT broker hostname — the compose service name, not `localhost` |
 | `HomeAssistant__Username`<br>`HomeAssistant__Password` | | Broker credentials; must match the broker's password file. Only needed if `HomeAssistant__Enabled` is true. |
 | `Solcast__ApiKey`<br>`Solcast__ResourceId` | | Optional — needed only for the `Forecasted` mode. See [Solcast](Solcast). |
-| `Weather__ApiKey`<br>`Weather__Latitude`<br>`Weather__Longitude` | | Optional — records the weather each charging session ran in. Nothing in charge control reads it. See [Weather](Weather). |
+| `Weather__ApiKey` | | Optional — records the weather each charging session ran in. Nothing in charge control reads it. The site's coordinates come from `Pv__Latitude` / `Pv__Longitude`. See [Weather](Weather). |
+| `Ev__Vehicles__0__BatteryCapacityKWh` | | Optional — the car's **usable** pack. Without it, no target can be asked for as a percentage. See [The car](#the-car) below. |
+| `Ev__Vehicles__0__Phases` | | Optional, and the one worth getting right — see the warning under [The car](#the-car). |
 | `ChargeControl__DryRun` | **Writes** | Simulate charger writes instead of performing them |
 | `BatteryHold__Enabled`<br>`BatteryHold__DryRun` | **Writes** | Off and dry-run by default. Verify registers first. |
+
+> [!WARNING]
+> **Keys that have moved make the controller refuse to start**, naming the replacement, rather than
+> being quietly ignored. If you are upgrading from an older release, the ones that moved are
+> `Solax__Inverter__*` → `Pv__Inverter__*`, `Solax__EvCharger__*` → `Pv__Chargers__0__*`,
+> `Weather__Latitude` / `Weather__Longitude` → `Pv__Latitude` / `Pv__Longitude`, and
+> `Vehicle__BatteryCapacityKWh` / `Vehicle__ChargeEfficiency` / `Vehicle__Topic` → the `Ev` section
+> below. Refusing beats ignoring: a value your file says is set and the controller has stopped reading
+> is invisible.
+>
+> If you deploy with `deploy/deploy.sh`, the compose file handles all of this and your `.env` needs no
+> edit — the variable names there are unchanged.
+
+## The car
+
+**What the car *is*, as distinct from the feed that reports on it.** All optional; describe none of it
+and every charging limit is the installation's, exactly as before this section existed.
+
+| Variable | Meaning |
+|---|---|
+| `Ev__Vehicles__0__Id`<br>`Ev__Vehicles__0__Name` | Identity. The id is a slug; the name is what you see. |
+| `Ev__Vehicles__0__Make`<br>`Ev__Vehicles__0__Model` | Reported, never acted on. |
+| `Ev__Vehicles__0__BatteryCapacityKWh` | The **usable** pack, not the brochure's gross figure — an ID.4 Pro is 77 usable of 82. Without it, no target can be asked for as a percentage. |
+| `Ev__Vehicles__0__ChargeEfficiency` | Charger meter → cells, default `0.9`. Not the home battery's figure. |
+| `Ev__Vehicles__0__Phases` | How many phases **the car** can use. |
+| `Ev__Vehicles__0__MinChargingCurrentAmps` | The lowest current it will actually start on. |
+| `Ev__Vehicles__0__MaxChargingCurrentAmps` | Its on-board charger's ceiling. |
+| `Ev__Vehicles__0__Telemetry__Topic` | Where its readings arrive — see [MQTT](MQTT). |
+
+> [!WARNING]
+> **`Phases` is the one that goes wrong quietly.** Every watts-to-amps conversion in the controller
+> runs through a phase count, and without this it uses the *wallbox's*. If your car charges
+> single-phase behind a three-phase wallbox and you do not say so, every power figure the controller
+> reasons with is overstated threefold: a fast charge scheduled for a departure starts hours late, and
+> the forecast plan budgets energy the car can never take. Nothing looks broken — the numbers are
+> simply wrong.
+
+**The controller always works to the narrower of the two.** The effective minimum is the higher of the
+car's and the charger's; the effective maximum is the lower; the effective phase count is the smaller.
+A car can only ever *lower* a limit — an installation limited to 16 A stays limited to 16 A behind a
+car that would take 32, because that is the site's supply and the wiring in the wall. All three
+columns are shown on the `/pv-system` page, so "why is my 32 A car charging at 16?" is answerable in a
+browser.
+
+A car whose minimum is above the installation's maximum could never charge, and every symptom of that
+is silence — so it is refused at startup naming both keys.
+
+Only one vehicle is supported. The list is a list so that a second one does not need a configuration
+change the day it can be driven.
 
 Home Assistant and the web UI are independent — run either, both, or neither. See
 [Deployment](Deployment) for which deploy script (`deploy.sh` vs. `deploy-controller-only.sh`)

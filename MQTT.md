@@ -78,7 +78,7 @@ target* applies the targeted controls — an amount typed and not pressed is not
 **How much.** Under `Energy` or `Soc` the charge stops at the figure you gave rather than when the car
 is full. Whichever comes first wins: a car that reaches its own limit at 12 kWh of the 20 you asked
 for ends there and says so. A battery target needs the car's usable capacity configured
-(`Vehicle:BatteryCapacityKWh`) and a reading from the car; it is converted to kWh **once**, when you
+(`Ev:Vehicles:0:BatteryCapacityKWh`) and a reading from the car; it is converted to kWh **once**, when you
 press the button, and a later reading from the car does not move a charge already half delivered.
 
 **When.** Give it a departure and the charge is held back, starting as late as it can and still finish
