@@ -93,6 +93,41 @@ is silence — so it is refused at startup naming both keys.
 Only one vehicle is supported. The list is a list so that a second one does not need a configuration
 change the day it can be driven.
 
+### Reading the car: an ID.4 or a Škoda
+
+Which live source reads the car is chosen by its own section in `.env`, **never by `Make`**. One
+installation has one car, so the two live sources below are alternatives — enabling both stops startup
+with a sentence naming both. The EU Data Act portal (`VW_ENABLED`, `VW_BRAND`) may run beside either.
+
+A Volkswagen, read from volkswagen.de while it charges (a one-time code on **Vehicle portal** signs in):
+
+```bash
+Ev__Vehicles__0__Id=id4
+Ev__Vehicles__0__Make=Volkswagen
+Ev__Vehicles__0__BatteryCapacityKWh=77
+VW_WEBSITE_ENABLED=true
+VW_WEBSITE_USERNAME=you@example.com
+VW_WEBSITE_PASSWORD=...
+VW_WEBSITE_VIN=WVGZZZ...
+```
+
+A Škoda, read from the MyŠkoda Public API every 15 minutes, every 5 while charging:
+
+```bash
+Ev__Vehicles__0__Id=enyaq
+Ev__Vehicles__0__Make=Škoda
+Ev__Vehicles__0__BatteryCapacityKWh=77
+SKODA_ENABLED=true
+SKODA_VIN=TMB...
+```
+
+There is **no key in `.env`** for the Škoda. Create an API key for the car in the MySkoda app and paste
+it on the web UI's **Vehicle portal** page: it is checked with Škoda once, kept in
+`data/skoda-api-key.json` (owner-only — treat it as a password, since the same key can start and stop
+charging), and used without a restart. Keys expire; the dashboard warns a week ahead, and renewing is
+pasting a new key on the same page. The Škoda feed is built from Škoda's published spec and has not
+yet been verified on a car.
+
 Home Assistant and the web UI are independent — run either, both, or neither. See
 [Deployment](Deployment) for which deploy script (`deploy.sh` vs. `deploy-controller-only.sh`)
 decides which containers actually start; the `Web__*`/`HomeAssistant__*` variables above only control
@@ -164,7 +199,7 @@ Both are relative to the app root — the worker's output directory when you run
 
 | Path | Contents | If you skip the mount |
 |---|---|---|
-| `data/` → `/app/data` | Charging-session SQLite database | Session history is lost on the next `docker rm`. This is the one thing that cannot be regenerated. |
+| `data/` → `/app/data` | Charging-session SQLite database, and a vehicle sign-in's saved session or API key | Session history is lost on the next `docker rm`. This is the one thing that cannot be regenerated. |
 | `logs/` → `/app/logs` | Rolling log files | Logs vanish with the container |
 
 > [!WARNING]
