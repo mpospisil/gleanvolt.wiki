@@ -99,7 +99,7 @@ Which live source reads the car is chosen by its own section in `.env`, **never 
 installation has one car, so the two live sources below are alternatives — enabling both stops startup
 with a sentence naming both. The EU Data Act portal (`VW_ENABLED`, `VW_BRAND`) may run beside either.
 
-A Volkswagen, read from volkswagen.de while it charges (a one-time code on **Vehicle portal** signs in):
+A Volkswagen, read from volkswagen.de while it charges (a one-time code under **Car → Account** signs in):
 
 ```bash
 Ev__Vehicles__0__Id=id4
@@ -122,7 +122,7 @@ SKODA_VIN=TMB...
 ```
 
 There is **no key in `.env`** for the Škoda. Create an API key for the car in the MySkoda app and paste
-it on the web UI's **Vehicle portal** page: it is checked with Škoda once, kept in
+it under **Account** on the web UI's **Car** page: it is checked with Škoda once, kept in
 `data/skoda-api-key.json` (owner-only — treat it as a password, since the same key can start and stop
 charging), and used without a restart. Keys expire; the dashboard warns a week ahead, and renewing is
 pasting a new key on the same page. The Škoda feed is built from Škoda's published spec and has not
