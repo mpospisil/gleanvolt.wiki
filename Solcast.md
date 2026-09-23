@@ -12,7 +12,7 @@ before the battery fills — because the plan knows the sun is still coming.
 
 | Without Solcast | With Solcast |
 |---|---|
-| `Off`, `Solar` and `FastNoBattery` all work normally. The worker logs a warning at startup and skips forecast refreshes. Nothing else is affected. | `Forecasted` becomes usable, along with the day-plan sensors: day outlook, charge window, EV energy budget, projected shortfall, required SOC floor, tomorrow's forecast and forecast accuracy. |
+| `Off`, `Solar` and `FastNoBattery` all work normally. The worker logs a warning at startup and skips forecast refreshes. Nothing else is affected. | `Forecasted` becomes usable, along with the day-plan sensors: plan state, charge window, EV energy budget, projected shortfall, required SOC floor, tomorrow's forecast and forecast accuracy. |
 
 So: skip it entirely if you only ever want surplus-following behaviour. Set it up when you want the
 controller to plan the day rather than react to it.
@@ -69,6 +69,23 @@ dotnet user-secrets set "Solcast:ApiKey" "<your-api-key>"
 ```
 
 A real environment variable always takes precedence over `.env`.
+
+## Looking at the forecast
+
+The web UI has a **Forecast** page at `/forecast`: today and tomorrow, 30-minute period by 30-minute
+period, drawn as a chart and then printed as a table beneath it. The chart is the median as a line
+with the **p10–p90 range as a band** behind it, because on an uncertain day the width of that gap is
+the whole story. The dashboard's own **Solar forecast** table is the same two days in four numbers
+each, for a glance rather than a look.
+
+Two things about it are worth knowing before they look like faults:
+
+- **It never fetches.** The page reads the cached forecast the controller is already deciding on, so
+  opening it costs nothing against the quota below. It shows when that forecast was last fetched.
+- **After a restart, this morning is missing.** A forecast provider only ever answers *what is still
+  to come*, so the controller can say what this morning was expected to bring only if it was running
+  through it. A controller started at 10:44 has nothing for today before then, and the page says so
+  rather than drawing an empty morning.
 
 ## Quota — why the forecast is cached
 
