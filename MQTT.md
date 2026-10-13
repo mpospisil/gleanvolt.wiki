@@ -40,7 +40,7 @@ the device and all its entities automatically. You do not hand-configure sensors
 What appears is a single device with a row of **charging buttons** — *Charge from solar*, *Charge from
 forecast*, *Charge fast*, *Activate target* and *Charge off* — a read-only **Charge mode** sensor
 saying which one is driving, a **Battery discharge hold** switch, the settable controls those buttons
-apply (daily EV target, session energy target, minimum battery SOC, and the target and fast-charge
+apply (minimum battery SOC, SOC resume margin, and the target and fast-charge
 entities described below), a set of sensors for solar, battery, grid, EV, targeted- and fast-charge
 figures, binary sensors for whether the car is connected and charging, and a **Stop service** button.
 
