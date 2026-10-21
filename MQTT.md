@@ -42,7 +42,8 @@ forecast*, *Charge fast*, *Activate target* and *Charge off* — a read-only **C
 saying which one is driving, a **Battery discharge hold** switch, the settable controls those buttons
 apply (minimum battery SOC, SOC resume margin, and the target and fast-charge
 entities described below), a set of sensors for solar, battery, grid, EV, targeted- and fast-charge
-figures, binary sensors for whether the car is connected and charging, and a **Stop service** button.
+figures, binary sensors for whether the car is connected and charging, the grid tariff (below), and a
+**Stop service** button.
 
 > Charging is started by a **button**, not by picking a mode from a select. A select is a statement of
 > intent that waits for the world to agree with it — chosen while the charger sat in `Green` it did
@@ -122,6 +123,22 @@ help, while the car keeps charging at maximum. Two consequences worth knowing:
 - A charge **deferred** to a departure does not arm the hold while it waits — only when it actually
   starts charging. Otherwise a charge scheduled for 04:00 would lock the pack out of serving the house
   from the moment you pressed the button.
+
+### The grid tariff
+
+Three entities say what grid energy costs right now, from the tariff set up under *Tariff* on the
+web UI's Settings page:
+
+- **Low tariff**, a binary sensor: `ON` in the low (cheap) rate, `OFF` in the high one.
+- **Tariff change**, a timestamp: when the rate next changes. A night tariff entered as 22:00–24:00
+  and 00:00–06:00 changes at 06:00, not at midnight.
+- **Grid price**, in your currency per kWh (`Tariff:Currency`, CZK by default): the price now. It is
+  shaped so Home Assistant's energy dashboard can use it as the *entity with the current price*.
+
+They exist even with no tariff set up, because the tariff can be switched on Settings at any time,
+and then all three read **unknown**. That is deliberate: no tariff is not the same as high tariff, and
+an automation that keys off `OFF` should not fire on an installation that has none. A save on Settings
+reaches Home Assistant at the next status publish, with no restart.
 
 ### Availability
 
