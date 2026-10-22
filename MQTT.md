@@ -140,6 +140,14 @@ and then all three read **unknown**. That is deliberate: no tariff is not the sa
 an automation that keys off `OFF` should not fire on an installation that has none. A save on Settings
 reaches Home Assistant at the next status publish, with no restart.
 
+Two **switches** act on it: **Fast low tariff only** and **SolarGrid low tariff only**. With one on,
+that mode waits through high tariff and buys its grid share in low tariff instead. SolarGrid waits sun or
+not, so a sunny high-tariff afternoon's surplus goes to the home battery rather than the car. A wait is
+never mistaken for a car that has finished, and the battery hold is released while it lasts, so the pack
+can serve the house. Neither switch starts a charge: they only hold back a mode a button started. Both
+can be turned on with no tariff set up, and are then ignored, which the web UI's Overview says. Like the
+numbers, they don't survive a restart.
+
 ### Availability
 
 The controller also publishes to an **availability topic**. If it stops, Home Assistant marks the
