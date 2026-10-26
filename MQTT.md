@@ -148,6 +148,18 @@ can serve the house. Neither switch starts a charge: they only hold back a mode 
 can be turned on with no tariff set up, and are then ignored, which the web UI's Overview says. Like the
 numbers, they don't survive a restart.
 
+### Forecasted until full
+
+The **Forecasted until full** switch keeps one Forecasted charge going over several days, for a car
+left at home over a weekend or a week. By day nothing changes. Where the mode would switch itself off at
+nightfall, it stands the charger down for the night instead and starts again on the next day's sun. It
+ends when the car is full, is unplugged, or you press **Off**. The switch starts nothing: with
+Forecasted not running, it only says how the next Forecasted charge will end.
+
+Unlike the other switches and numbers, a charge running with it on **does** survive a restart: the
+controller comes back into Forecasted and carries on. The switch on its own, with no such charge
+running, goes back to its configured value (`ChargeControl:Forecast:UntilFull`, off by default).
+
 ### Availability
 
 The controller also publishes to an **availability topic**. If it stops, Home Assistant marks the
