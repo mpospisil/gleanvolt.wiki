@@ -160,6 +160,19 @@ Unlike the other switches and numbers, a charge running with it on **does** surv
 controller comes back into Forecasted and carries on. The switch on its own, with no such charge
 running, goes back to its configured value (`ChargeControl:Forecast:UntilFull`, off by default).
 
+### Targeted: sun only
+
+The **Target sun only** switch makes the next **Activate target** a sun-only charge: nothing is bought
+from the grid, and whatever the sun can't deliver by the departure shows as **Target shortfall** instead
+of being imported. It is held like the other target entities: flipping it changes nothing until the
+button is pressed. While a targeted charge runs, the switch shows that charge's setting, wherever it was
+started. Expect close to no import rather than exactly none: a cloud the 3-minute average hasn't caught
+up with can still draw a little while the car runs at its minimum.
+
+Sun only overrides **Charge priority** `JustInTime`. Holding the last stretch back with no grid to make
+up a cloudy hour can only lose sun, so the press charges as `Cheapest` and logs a warning. Like the
+numbers, the switch doesn't survive a restart.
+
 ### Availability
 
 The controller also publishes to an **availability topic**. If it stops, Home Assistant marks the
