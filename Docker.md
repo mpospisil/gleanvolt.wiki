@@ -19,7 +19,7 @@ nc -vz 192.168.2.6  502   # EV charger
 
 ## 1. Pick your image tag
 
-One name covers every platform. `ghcr.io/mpospisil/solax-controller` is a **multi-platform manifest
+One name covers every platform. `ghcr.io/mpospisil/gleanvolt` is a **multi-platform manifest
 list**, so the same tag resolves to the correct image on a Raspberry Pi, an x64 Linux server or a
 Windows host — you name a version, never an architecture.
 
@@ -37,61 +37,57 @@ a host resolving its own architecture.
 
 ## 2. Start a single container
 
-The quickest useful thing: the controller polling and logging, serving its own web UI, and writing
-nothing to your hardware. Create the host directories first and hand them to the image's non-root
-user, uid **1654** — the container cannot write to them otherwise.
+The quickest useful thing: the controller serving its own web UI, writing nothing to your hardware.
+Create the host directories first and hand them to the image's non-root user, uid **1654**. The
+container cannot write to them otherwise.
 
 ```bash
-mkdir -p /opt/solax/{data,logs}
-sudo chown -R 1654:1654 /opt/solax/data /opt/solax/logs
+mkdir -p /opt/gleanvolt/{data,logs}
+sudo chown -R 1654:1654 /opt/gleanvolt/data /opt/gleanvolt/logs
 
-docker run -d --name solax-controller --restart on-failure \
+docker run -d --name gleanvolt-controller --restart on-failure \
   -e TZ=Europe/Prague \
-  -e Solax__Inverter__Host=192.168.2.10 \
-  -e Solax__EvCharger__Host=192.168.2.6 \
   -p 8090:8090 \
-  -v /opt/solax/data:/app/data \
-  -v /opt/solax/logs:/app/logs \
-  ghcr.io/mpospisil/solax-controller:latest
+  -v /opt/gleanvolt/data:/app/data \
+  -v /opt/gleanvolt/logs:/app/logs \
+  ghcr.io/mpospisil/gleanvolt:latest
 ```
 
-The two inverter addresses are the only settings here that have to be yours. Open
-**<http://localhost:8090>** — or the host's LAN address — and the dashboard, controls, session
-history and forecast plan are all there, with no login. Nothing enabled it: the UI is on by default,
-and `-p 8090:8090` is only what makes the container's port reachable from outside it.
+Open **<http://localhost:8090>**, or the host's LAN address, and finish the setup there: set the
+password, then go through the setup wizard. The wizard's device search looks on the container's own
+subnet, which under Docker's default bridge network is not your LAN; type your LAN's range into it
+(for example `192.168.2.0/24`), or run the container with `--network host`. Everything the wizard saves
+goes to `data/`, so it survives the container. Its **Start Gleanvolt** button restarts the container
+into normal operation, which `--restart on-failure` brings straight back.
 
-Every setting in `appsettings.json` can be overridden this way, `:` written as `__` — see
-[Configuration](Configuration). On a Raspberry Pi or a Windows host there is one extra thing to get
-right first: [Platforms](Platforms).
-
-### Putting a password on the web UI (optional)
-
-The UI above has **no login** — anyone who can reach the port gets the dashboard and every control on
-it, including the ones that write to the inverter and charger. On a household LAN that is usually
-fine, and it is what lets the container above work with nothing configured. Add a password if the
-network has guests on it, or if the port is reachable from beyond it.
-
-It is one environment variable. Generate the hash first — no config, no listening socket, it prints
-and exits — then pass the **hash**, never the password:
+To skip the wizard, add the settings to that `docker run` instead, `:` written as `__`. See
+[Configuration](Configuration):
 
 ```bash
-docker run --rm ghcr.io/mpospisil/solax-controller:latest hash-password '<your password>'
-
-docker run -d --name solax-controller --restart on-failure \
-  -e TZ=Europe/Prague \
-  -e Solax__Inverter__Host=192.168.2.10 \
-  -e Solax__EvCharger__Host=192.168.2.6 \
+  -e Pv__Inverter__Host=192.168.2.10 \
+  -e Pv__Chargers__0__Host=192.168.2.6 \
+  -e Pv__Latitude=50.08 -e Pv__Longitude=14.44 \
   -e Web__PasswordHash='<the hash>' \
-  -p 8090:8090 \
-  -v /opt/solax/data:/app/data \
-  -v /opt/solax/logs:/app/logs \
-  ghcr.io/mpospisil/solax-controller:latest
 ```
 
-Every page now redirects to a login form. There is no second switch: the hash's presence is what
-requires the login, so a configured password can't end up unenforced. `Web__RequireAuthentication`
-can override that in either direction and is rarely worth setting — see
-[Configuration](Configuration) for the full table.
+The hash comes from the image itself, which prints it and exits:
+`docker run --rm ghcr.io/mpospisil/gleanvolt:latest hash-password '<your password>'`. Or apply a setup
+file with the same image: `docker run --rm -v /opt/gleanvolt/data:/app/data
+ghcr.io/mpospisil/gleanvolt:latest setup --file /app/data/site.json`. On a Raspberry Pi or a Windows
+host there is one extra thing to get right first: [Platforms](Platforms).
+
+### The web UI password
+
+The UI always requires a login. Change the password on **Settings → Password**. If you forget it,
+**Forgot your password?** on the sign-in page takes the recovery key you were shown when you set it,
+or a code Gleanvolt writes to its log:
+
+```bash
+docker logs gleanvolt-controller 2>&1 | grep "reset code"
+```
+
+Or set a new one from the host: `docker run --rm -it -v /opt/gleanvolt/data:/app/data
+ghcr.io/mpospisil/gleanvolt:latest set-password`, then `docker restart gleanvolt-controller`.
 
 ### Running without the UI
 
@@ -105,22 +101,23 @@ The first line of the log is the running build — for example `1.0.0 (31bf347)`
 `0.0.0-dev` with no commit hash means a local build rather than anything CI published.
 
 ```bash
-docker logs -f solax-controller
+docker logs -f gleanvolt-controller
 
 # memory limits are actually being applied (Linux)
 docker stats --no-stream
 ```
 
 Leave the charge mode on `Off` until the telemetry looks right — that is the recommended way to
-confirm you are reading the correct registers before anything writes. The log says which state the UI
-is in: `Web UI enabled; listening on port 8090, login not required`. With `Web__Enabled=false` there
+confirm you are reading the correct registers before anything writes. While the setup is unfinished the
+log says `SETUP MODE` and lists what is missing. The log also says whether the UI is up:
+`Web UI enabled; listening on port 8090 (all interfaces, plain HTTP), login required`. With `Web__Enabled=false` there
 is no such line, nothing on 8090 and no socket in `ss -ltnp`; that is the expected state, not a
 fault.
 
 ## 4. Stopping it
 
 Ask the service to stop rather than killing it. The **Health** page in the web UI has a **Stop
-service** button (Home Assistant gets one too), and `docker stop solax-controller` does the same
+service** button (Home Assistant gets one too), and `docker stop gleanvolt-controller` does the same
 thing. All three run the same graceful shutdown: the charger's current setpoint is returned to the
 pause current, the open charging session is closed and written, the session store is flushed.
 
@@ -139,13 +136,13 @@ deliberately so the policy can tell the two cases apart:
 | Crash, OOM kill, power cut | non-zero | starts it again |
 
 With `--restart unless-stopped` instead, the Stop button becomes a restart button — the container
-comes back a second later. Start it again with `docker start solax-controller`.
+comes back a second later. Start it again with `docker start gleanvolt-controller`.
 
 Every run that ends properly says so on its last line:
 
 ```
-SolaX Local Controller stopped cleanly at the request of Web UI. Exiting with code 0: …
-SolaX Local Controller stopped cleanly after a termination signal. Exiting with code 143: …
+Gleanvolt stopped cleanly at the request of Web UI. Exiting with code 0: …
+Gleanvolt stopped cleanly after a termination signal. Exiting with code 143: …
 ```
 
 A log that ends without one of those is a run that died.

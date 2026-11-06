@@ -1,4 +1,4 @@
-# SolaX Local Controller
+# Gleanvolt
 
 A standalone background service that manages a **SolaX X3-HYB-G4 PRO** hybrid inverter and an
 **X1/X3-HAC** EV charger entirely over your local network — no cloud account, no vendor API, no
@@ -9,7 +9,8 @@ telemetry leaving the LAN.
 | **Runtime** | .NET 10 Worker Service |
 | **Protocol** | Modbus TCP, local only |
 | **Platforms** | `linux/amd64`, `linux/arm64`, Windows Nano Server `ltsc2022` |
-| **Images** | `ghcr.io/mpospisil/solax-controller` |
+| **Images** | `ghcr.io/mpospisil/gleanvolt` |
+| **Linux package** | `.deb` for Debian, Ubuntu and Raspberry Pi OS (64-bit), amd64 and arm64 |
 
 ## What it is
 
@@ -18,9 +19,10 @@ then applies decision logic to route surplus household energy into the car and t
 Because nothing round-trips through a vendor cloud, control keeps working during an internet outage
 and the decision cycle runs at LAN speed rather than cloud latency.
 
-The simplest way to run it is to clone the repository, set your two device addresses and
-`dotnet run` — that alone gives you live telemetry and the controller's own web UI, with no broker,
-no Home Assistant and no Docker involved. See [Get started](Get-Started).
+The simplest way to run it is the one-command Linux install, or to clone the repository and
+`dotnet run`. Then open the web UI, set a password and let the setup wizard find your devices. That
+alone gives you live telemetry and the controller's own web UI, with no broker, no Home Assistant and
+no Docker involved. See [Get started](Get-Started).
 
 For unattended operation it runs as a long-lived process; the reference installation is Docker
 containers on a Raspberry Pi — the controller (with its own web UI) alone on a 1 GB board, or
@@ -37,7 +39,7 @@ which your hardware fits.
 - **Targeted charging** — "15 kWh in the car by 17:00, and use as little grid as you can". The car is paced across the whole window at the rate the deadline needs, taking every watt of sun above that rate for free, because the charger can only use the sun that shines *while it runs*. On a forecast the sun can cover, a target set at 02:00 buys nothing overnight and starts when the surplus first clears the charger's minimum. It returns itself to `Off` once the energy is delivered.
 - **Solar forecasting** via a cached [Solcast](Solcast) forecast, logged against actual generation.
 - **The weather each session ran in** — optional, via [OpenWeatherMap](Weather): the conditions at each end of a session and the day's daylight window, so a finished session can be read against the day it happened on rather than only against the forecast.
-- **Self-hosted web UI** — a dashboard served by the controller itself on `:8090`, on by default and needing no configuration: live telemetry, every control, charging-session history, the energy history, the solar forecast for today and tomorrow, and the forecast plan, no Home Assistant or broker required. A password is an [optional extra](Configuration), not a prerequisite. See [Deployment](Deployment).
+- **Self-hosted web UI** — a dashboard served by the controller itself on `:8090`, on by default and needing no configuration: live telemetry, every control, charging-session history, the energy history, the solar forecast for today and tomorrow, and the forecast plan, no Home Assistant or broker required. A first run opens on a setup wizard that finds the devices on your network; everything it sets can be changed later on the Settings page. Login is required, with a recovery key for a forgotten password. See [Get started](Get-Started).
 - **Home Assistant integration** over [MQTT](MQTT) discovery, with runtime mode control and full telemetry.
 - **Charging session history** — every controlled session recorded to local SQLite: when it ran, which strategy drove it, and how much energy came from solar, grid and battery.
 - **A graceful stop from either surface** — stopping the service from the web UI or Home Assistant releases the charger, closes the open session and flushes the store, none of which happens if the process is killed. It then stays stopped until you start it again, while a reboot or power cut still brings it straight back. See [Deployment](Deployment#stopping-and-starting-the-controller).
@@ -67,13 +69,13 @@ which your hardware fits.
 
 ## Where to next
 
-**Start here** — clone, configure, build, run. That is the whole first pass; nothing in the
+**Start here**: install or build it, run it, finish the setup in the browser. That is the whole first pass; nothing in the
 *Advanced* table below is needed for it.
 
 | Page | What's on it |
 |---|---|
-| [Get started](Get-Started) | Clone the repository, point it at your devices, build and run it |
-| [Configuration](Configuration) | Every setting, in both its file and environment form |
+| [Get started](Get-Started) | Install or build it, run it, and finish the setup wizard |
+| [Configuration](Configuration) | Where settings come from, setting up from the command line, and the settings with no form |
 | [Solcast](Solcast) | Optional solar forecasting — when to bother, and how to get a key |
 | [Weather](Weather) | Optional weather on each recorded session — what it answers, and how to get a key |
 | [Troubleshooting](Troubleshooting) | Symptom → cause → fix |

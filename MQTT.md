@@ -18,11 +18,11 @@ it wants and publishes commands back. Either can restart, crash or be upgraded w
 needing to reconnect to anything new.
 
 ```
-solax-controller ──publish──▶  ┌──────────┐  ──▶ Home Assistant
+gleanvolt     ──publish──▶     ┌──────────┐  ──▶ Home Assistant
    (telemetry)                 │ mosquitto│      (subscribes)
                                │  broker  │
    (subscribes) ◀──────────────│          │ ◀──── (publishes commands)
-solax-controller               └──────────┘       Home Assistant
+gleanvolt                      └──────────┘       Home Assistant
 ```
 
 ## How this project uses it
@@ -184,8 +184,11 @@ report, so the device simply going unavailable a moment after the press is how y
 
 ## Settings
 
-The integration is **disabled by default**. Non-secret settings live in `appsettings.json`;
-credentials do not.
+The integration is **disabled by default**. The easiest way to turn it on is **Settings → Home
+Assistant (MQTT)** in the web UI, or the setup wizard's Extras step: broker, port, user and password,
+with **Test connection**. The password goes to the secret store. What is saved there wins over the
+settings below, which are for configuring it through files and the environment. The device's display
+name is the site's name, `Pv:Name`.
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -193,9 +196,8 @@ credentials do not.
 | `BrokerHost` | `localhost` | Broker hostname. In the Compose stack this is the service name `mosquitto`, **not** `localhost`. |
 | `BrokerPort` | `1883` | Standard unencrypted MQTT port |
 | `DiscoveryPrefix` | `homeassistant` | Topic root Home Assistant watches for discovery messages |
-| `BaseTopic` | `solax` | Topic root for this controller's own telemetry and commands |
-| `DeviceId` | `solax_controller` | Stable id for the device in Home Assistant |
-| `DeviceName` | `SolaX Local Controller` | Display name on the device page |
+| `BaseTopic` | `gleanvolt` | Topic root for this controller's own telemetry and commands |
+| `DeviceId` | *(empty: the site's `Pv:Id`)* | Stable id for the device in Home Assistant. Changing it costs the entities' history |
 | `StatusInterval` | `00:00:15` | How often telemetry is published |
 
 Credentials are secrets and must come from the environment rather than `appsettings.json`:
@@ -224,8 +226,8 @@ from "Home Assistant is not listening".
 
 ```bash
 # against the development stack in dev/homeassistant/
-docker exec -it solax-dev-mosquitto \
-  mosquitto_sub -t 'homeassistant/#' -t 'solax/#' -v
+docker exec -it gleanvolt-dev-mosquitto \
+  mosquitto_sub -t 'homeassistant/#' -t 'gleanvolt/#' -v
 ```
 
 A ready-to-run broker and Home Assistant for local development live in `dev/homeassistant/` — that

@@ -11,8 +11,8 @@ Assistant is the expensive part by a wide margin; the controller and its own web
 | `mem_limit` total | 848 MB | 200 MB |
 | Deploy script | `deploy.sh` | `deploy-controller-only.sh` |
 | Control surfaces | Home Assistant `:8123` **and** web UI `:8090` | web UI `:8090` |
-| Required in `.env` | site addresses, `HOMEASSISTANT_ENABLED`, MQTT credentials | site addresses only |
-| Extra setup | broker password file, HA onboarding | none |
+| Required in `.env` | MQTT credentials (the broker's password file needs them) | nothing; the setup wizard sets the site |
+| Extra setup | broker password file, HA onboarding, the setup wizard | the setup wizard |
 
 **RAM is the deciding factor, and Home Assistant is why.** It reserves 600 MB of the 848 MB the full
 stack claims and genuinely uses most of it — around 485 MB in steady state. The controller with its
@@ -30,7 +30,7 @@ the other script.
     ┌────────────────────────────────────────────────────────────────────┐
     │ compose project "solax"        (all state on bind mounts)          │
     │                                                                    │
-    │ solax-controller ──MQTT──▶ mosquitto ◀──MQTT── homeassistant       │
+    │ gleanvolt-controller ──MQTT──▶ mosquitto ◀──MQTT── homeassistant   │
     │      │             (opt-in profile,     opt-in profile,            │
     │      │              no host port)          :8123)                  │
     │      └── :8090, the web UI -- on by default                        │
@@ -41,25 +41,27 @@ the other script.
 
 ## Secrets stay on the target
 
-Configuration and secrets live in `/opt/solax/.env` on the target machine. That file is never
+Configuration and secrets live in `/opt/gleanvolt/.env` on the target machine. That file is never
 committed and never copied by the deploy script — you create it once, by hand.
 
 ```bash
 IMAGE_TAG=latest
 
 TZ=Europe/Prague
+
+# optional -- the setup wizard on :8090 sets these too. Set here, the wizard has less to ask.
 INVERTER_HOST=192.168.2.10
 EV_CHARGER_HOST=192.168.2.6
+PV_LATITUDE=50.08
+PV_LONGITUDE=14.44
 
 # optional — without these, forecast refreshes are skipped
 SOLCAST_API_KEY=
 SOLCAST_RESOURCE_ID=
 
-# optional — the weather each charging session ran in, two API calls per session. Without all
-# three, no weather call is made and sessions are recorded without it. See Weather.
+# optional — the weather each charging session ran in, two API calls per session. Uses the
+# site's location above. Without a key, sessions are recorded without it. See Weather.
 WEATHER_API_KEY=
-WEATHER_LATITUDE=
-WEATHER_LONGITUDE=
 
 # WORKFLOW A ONLY. Omit this whole block for workflow B (controller + web UI); the
 # controller-only script never reads it and never looks for a broker.
@@ -70,8 +72,15 @@ MQTT_PASSWORD=<a long random password>
 # nothing here is needed for the web UI -- it is on by default, on :8090, with the port
 # published by docker-compose.yml. These only change that:
 #WEB_ENABLED=false                                              # no UI at all
-#WEB_PASSWORD_HASH=<generate with the image, see Configuration> # require a login (advanced)
+#WEB_PASSWORD_HASH=<generate with the image, see Configuration> # skip the setup page (advanced)
 ```
+
+**After the first deploy, open `http://<pi>:8090`.** It asks you to choose the web UI password and
+then runs the setup wizard for anything `.env` did not set; until that is done the controller runs in
+setup mode and touches nothing. The wizard's **Start Gleanvolt** restarts the container into normal
+operation. What it saves lives in `/opt/gleanvolt/data` and wins over `.env`. On a headless Pi the
+same setup also runs from a shell, with `docker compose run --rm --no-deps gleanvolt-controller setup`;
+see [Configuration](Configuration#setting-up-from-the-command-line).
 
 ## Workflow A — create the broker credentials
 
@@ -80,11 +89,11 @@ connections, so it needs a password file before anything can connect. Create it 
 username matching `MQTT_USERNAME`.
 
 ```bash
-docker run --rm -v /opt/solax/mosquitto/config:/mosquitto/config \
+docker run --rm -v /opt/gleanvolt/mosquitto/config:/mosquitto/config \
   eclipse-mosquitto:2 \
   mosquitto_passwd -c -b /mosquitto/config/passwd solax '<password>'
 
-sudo chown 1883:1883 /opt/solax/mosquitto/config/passwd
+sudo chown 1883:1883 /opt/gleanvolt/mosquitto/config/passwd
 
 # then deploy
 ./deploy/deploy.sh
@@ -95,12 +104,12 @@ sudo chown 1883:1883 /opt/solax/mosquitto/config/passwd
 > [!NOTE]
 > **The broker is not exposed.** It has no `ports:` entry, and only the other two containers reach
 > it over the Compose network. Home Assistant is on `:8123`; the web UI is on `:8090`.
-> All state lives on bind mounts under `/opt/solax`, so the containers are disposable: upgrades,
+> All state lives on bind mounts under `/opt/gleanvolt`, so the containers are disposable: upgrades,
 > rollbacks and `docker compose down` lose nothing.
 
 | Service | Profile | Exposed | Memory limit | Purpose |
 |---|---|---|---|---|
-| solax-controller | *(always runs)* | `:8090` | 200m | Polling, decision logic, the web UI |
+| gleanvolt-controller | *(always runs)* | `:8090` | 200m | Polling, decision logic, the web UI |
 | mosquitto | `mosquitto` | none | 48m | MQTT broker between the controller and Home Assistant |
 | Home Assistant | `homeassistant` | `:8123` | 600m | Alternative control surface and dashboards |
 
@@ -112,16 +121,11 @@ effect if cgroup memory accounting is enabled — see [Platforms](Platforms).
 
 ## Workflow B — controller + web UI only
 
-For a **1 GB** board, or any Pi where you don't want Home Assistant. Only `solax-controller` starts:
+For a **1 GB** board, or any Pi where you don't want Home Assistant. Only `gleanvolt-controller` starts:
 no broker, no Home Assistant, roughly **200–250 MB** against 848 MB for the full stack.
 
-This is the whole of the required `.env` — there is no second list:
-
-```bash
-TZ=Europe/Prague               # your timezone
-INVERTER_HOST=192.168.2.10      # your inverter's address
-EV_CHARGER_HOST=192.168.2.6   # your charger's address
-```
+Nothing in `.env` is required. Set `TZ` to your timezone, and the device addresses and location if you
+already know them; whatever is missing, the setup wizard asks for.
 
 Nothing about the web UI needs setting: it is on by default on `:8090`, with the port published by
 `docker-compose.yml`. Skip the broker credentials above — this script never looks for a password
@@ -209,21 +213,21 @@ git switch --detach v1.0.0 && IMAGE_TAG=1.0.0 ./deploy/deploy.sh
 `.env` is never copied, so a settings change happens on the Pi and then takes effect:
 
 ```bash
-ssh martin@192.168.2.7 'nano /opt/solax/.env'
-ssh martin@192.168.2.7 'cd /opt/solax && docker compose up -d'
+ssh martin@192.168.2.7 'nano /opt/gleanvolt/.env'
+ssh martin@192.168.2.7 'cd /opt/gleanvolt && docker compose up -d'
 ```
 
 ### Confirming the new build is live
 
 ```bash
-ssh martin@192.168.2.7 'cd /opt/solax && docker compose logs solax-controller | grep "starting\."'
+ssh martin@192.168.2.7 'cd /opt/gleanvolt && docker compose logs gleanvolt-controller | grep "starting\."'
 ```
 
-The worker logs its version and commit — `SolaX Local Controller 1.0.0 (31bf347) starting.` — so you
+The worker logs its version and commit — `Gleanvolt 1.0.0 (31bf347) starting.` — so you
 can verify rather than assume. `0.0.0-dev` means a local build was deployed.
 
 Full detail, including what to do when an update goes wrong, is in
-[deploy/README.md](https://github.com/mpospisil/solax-controller/blob/main/deploy/README.md#updating-a-running-deployment).
+[deploy/README.md](https://github.com/mpospisil/gleanvolt/blob/main/deploy/README.md#updating-a-running-deployment).
 
 ## Stopping and starting the controller
 
@@ -233,7 +237,7 @@ Ask it to stop; don't kill it. Three ways, all the same shutdown:
 |---|---|
 | The web UI | **Health** page → **Stop service**, then confirm |
 | Home Assistant | the device's **Stop service** button, in its *Configuration* section |
-| A shell on the Pi | `docker compose stop solax-controller` |
+| A shell on the Pi | `docker compose stop gleanvolt-controller` |
 
 Each returns the charger's setpoint to the pause current, closes and writes the open charging
 session, flushes the store and disconnects cleanly. **Killing it instead — `docker kill`, `docker rm
@@ -245,9 +249,9 @@ that is the point — so starting it again means a shell:
 
 ```bash
 ssh martin@192.168.2.7
-cd /opt/solax
+cd /opt/gleanvolt
 
-docker compose start solax-controller
+docker compose start gleanvolt-controller
 docker compose ps                          # State should read "running"
 ```
 
@@ -292,16 +296,16 @@ Every run that ends properly closes with one of these, so a log that ends withou
 died rather than stopped:
 
 ```bash
-ssh martin@192.168.2.7 'grep -h -E "starting\.|stopped cleanly" /opt/solax/logs/solax-*.log | tail'
+ssh martin@192.168.2.7 'grep -h -E "starting\.|stopped cleanly" /opt/gleanvolt/logs/gleanvolt-*.log | tail'
 ```
 
 ```
-SolaX Local Controller stopped cleanly at the request of Web UI. Exiting with code 0: …
-SolaX Local Controller stopped cleanly after a termination signal. Exiting with code 143: …
+Gleanvolt stopped cleanly at the request of Web UI. Exiting with code 0: …
+Gleanvolt stopped cleanly after a termination signal. Exiting with code 143: …
 ```
 
 That matters here more than elsewhere: the Pi's journal is RAM-only, so after a reboot the
-controller's own log files in `/opt/solax/logs` are the only surviving account of what happened.
+controller's own log files in `/opt/gleanvolt/logs` are the only surviving account of what happened.
 
 ## What appears in Home Assistant
 

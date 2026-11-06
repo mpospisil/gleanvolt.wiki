@@ -1,7 +1,7 @@
-### SolaX Local Controller
+### Gleanvolt
 
 - [Home](Home)
-- [Get started](Get-Started) — build & run
+- [Get started](Get-Started) — install & set up
 - [Configuration](Configuration)
 - [Solcast](Solcast)
 - [Weather](Weather)
@@ -16,4 +16,4 @@
 
 ---
 
-Images: `ghcr.io/mpospisil/solax-controller`
+Images: `ghcr.io/mpospisil/gleanvolt`

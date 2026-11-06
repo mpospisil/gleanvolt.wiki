@@ -77,13 +77,13 @@ hosts. Your Docker daemon must be in **Windows containers** mode.
 > unavailable — you must give a **Windows** zone id, not an IANA one.
 
 ```bat
-docker run -d --name solax-controller --restart on-failure ^
+docker run -d --name gleanvolt-controller --restart on-failure ^
   -e Controller__TimeZone="Central Europe Standard Time" ^
-  -e Solax__Inverter__Host=192.168.2.10 ^
-  -e Solax__EvCharger__Host=192.168.2.6 ^
-  -v C:\solax\data:C:\app\data ^
-  -v C:\solax\logs:C:\app\logs ^
-  ghcr.io/mpospisil/solax-controller:latest
+  -e Pv__Inverter__Host=192.168.2.10 ^
+  -e Pv__Chargers__0__Host=192.168.2.6 ^
+  -v C:\gleanvolt\data:C:\app\data ^
+  -v C:\gleanvolt\logs:C:\app\logs ^
+  ghcr.io/mpospisil/gleanvolt:latest
 ```
 
 Use `Central Europe Standard Time`, not `Europe/Prague`. An id that cannot be resolved **stops the
@@ -96,12 +96,12 @@ The published images are cross-compiled rather than emulated, so no QEMU is invo
 this to test an unreleased change.
 
 ```bash
-docker build --platform linux/arm64 -t solax-controller .
-docker build --platform linux/amd64 -t solax-controller .
+docker build --platform linux/arm64 -t gleanvolt .
+docker build --platform linux/amd64 -t gleanvolt .
 
 # Windows needs its own Dockerfile — a Dockerfile targets one OS,
 # and a Windows runtime stage only assembles on a Windows daemon.
-docker build -f Dockerfile.windows -t solax-controller:nanoserver .
+docker build -f Dockerfile.windows -t gleanvolt:nanoserver .
 ```
 
 ---

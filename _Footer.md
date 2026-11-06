@@ -1,1 +1,1 @@
-Runs entirely on your LAN · Full configuration reference in [README.md](https://github.com/mpospisil/solax-controller/blob/main/README.md) · Pi preparation and backup in [deploy/README.md](https://github.com/mpospisil/solax-controller/blob/main/deploy/README.md)
+Runs entirely on your LAN · Full configuration reference in [README.md](https://github.com/mpospisil/gleanvolt/blob/main/README.md) · Pi preparation and backup in [deploy/README.md](https://github.com/mpospisil/gleanvolt/blob/main/deploy/README.md)

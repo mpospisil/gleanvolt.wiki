@@ -35,7 +35,17 @@ and should never be committed.
 
 ## Configuring it
 
-Non-secret settings live in `appsettings.json`. The API key never does.
+The easiest way is the web UI: **Settings → Solar forecast**. Paste the API key and the resource id
+and press **Save and fetch**. The account is used straight away, without a restart, and the line
+under the heading says how the fetch went — fetched, key refused, site not found, or the day's calls
+used up. Saving spends one of the day's calls, because that fetch is the check.
+
+The account is kept in the controller's secret store, not in any file you edit, and the section is
+read-only until the web UI has a login. One saved there wins over the environment settings below;
+**Remove** goes back to them.
+
+The rest of this section is the alternative: configuring it through files and the environment, for an
+installation set up unattended. Non-secret settings live in `appsettings.json`. The API key never does.
 
 ```jsonc
 "Solcast": {
@@ -64,7 +74,7 @@ cp .env.example .env
 # then edit .env:  Solcast__ApiKey=<your-api-key>
 
 # or, using user-secrets
-cd src/Solax.Worker
+cd src/Gleanvolt.Worker
 dotnet user-secrets set "Solcast:ApiKey" "<your-api-key>"
 ```
 
