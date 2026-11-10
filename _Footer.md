@@ -1,1 +1,1 @@
-Runs entirely on your LAN · The documentation is in the repository: [README](https://github.com/mpospisil/gleanvolt/blob/main/README.md) · [All topics](https://github.com/mpospisil/gleanvolt/blob/main/README.md#documentation)
+Runs entirely on your LAN · [User manual](https://mpospisil.github.io/gleanvolt/latest/en/) · Reference: [README](https://github.com/mpospisil/gleanvolt/blob/main/README.md) · [All topics](https://github.com/mpospisil/gleanvolt/blob/main/README.md#documentation)

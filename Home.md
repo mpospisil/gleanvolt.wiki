@@ -4,19 +4,21 @@
 inverter and your EV charger on your home network — no cloud account, no vendor app — and you use it
 from its own web UI.
 
-**The documentation lives in the repository**, next to the code, so it always matches the release:
+## [The user manual](https://mpospisil.github.io/gleanvolt/latest/en/)
 
-- **[README](https://github.com/mpospisil/gleanvolt/blob/main/README.md)** — what it does, supported hardware, and how to get started
-- **[Get started](Get-Started)** — install, then the setup wizard
-- **[Documentation index](https://github.com/mpospisil/gleanvolt/blob/main/README.md#documentation)** — every topic, one page each
+Installing, setting it up and using it, step by step, with screenshots. It is published with every
+release, and the web UI's **Manual** link opens the one for the version you run.
 
-| Topic | Page |
+| | |
 |---|---|
-| Install on a Raspberry Pi, Debian or Ubuntu | [Install on Linux](https://github.com/mpospisil/gleanvolt/blob/main/packaging/linux/README.md) |
-| Docker, a NAS, Windows | [Docker](https://github.com/mpospisil/gleanvolt/blob/main/docs/DOCKER.md) · [NAS](https://github.com/mpospisil/gleanvolt/blob/main/docs/NAS.md) · [Windows](https://github.com/mpospisil/gleanvolt/blob/main/README.md#1-install) |
-| The web UI and the setup wizard | [Web UI](https://github.com/mpospisil/gleanvolt/blob/main/docs/WEB_UI.md) |
-| Settings reference | [Configuration](https://github.com/mpospisil/gleanvolt/blob/main/docs/CONFIGURATION.md) |
-| Supported inverters, chargers and cars | [Supported PV systems](https://github.com/mpospisil/gleanvolt/blob/main/docs/SUPPORTED_PV_SYSTEMS.md) · [Electric vehicles](https://github.com/mpospisil/gleanvolt/blob/main/docs/SUPPORTED_EVS.md) |
-| Charge modes | [Forecasted](https://github.com/mpospisil/gleanvolt/blob/main/docs/MODE_FORECASTED.md) · [Solar + grid](https://github.com/mpospisil/gleanvolt/blob/main/docs/MODE_SOLAR_GRID.md) · [Fast](https://github.com/mpospisil/gleanvolt/blob/main/docs/MODE_FAST_NO_BATTERY.md) · [Targeted](https://github.com/mpospisil/gleanvolt/blob/main/docs/MODE_TARGETED.md) |
-| Home Assistant | [Gleanvolt with Home Assistant](https://github.com/mpospisil/gleanvolt/blob/main/docs/HOME_ASSISTANT.md) |
-| Something isn't working | [Troubleshooting](https://github.com/mpospisil/gleanvolt/blob/main/docs/TROUBLESHOOTING.md) |
+| Choosing a computer and installing | [Installation](https://mpospisil.github.io/gleanvolt/latest/en/installation/choosing/) |
+| Turning on Modbus TCP and the like | [Preparing your inverter and charger](https://mpospisil.github.io/gleanvolt/latest/en/installation/preparing-devices/) |
+| First start | [The setup wizard](https://mpospisil.github.io/gleanvolt/latest/en/setting-up/setup-wizard/) |
+| Which charging mode | [Which mode should I choose?](https://mpospisil.github.io/gleanvolt/latest/en/using/modes/choosing/) |
+| Something isn't working | [Troubleshooting and FAQ](https://mpospisil.github.io/gleanvolt/latest/en/troubleshooting/) |
+
+## Reference, in the repository
+
+Every setting, configuration key and integration: the [README](https://github.com/mpospisil/gleanvolt/blob/main/README.md) and its
+[documentation index](https://github.com/mpospisil/gleanvolt/blob/main/README.md#documentation), including [Home Assistant](https://github.com/mpospisil/gleanvolt/blob/main/docs/HOME_ASSISTANT.md)
+and the [HTTP API](https://github.com/mpospisil/gleanvolt/blob/main/docs/HTTP_API.md).

@@ -1,8 +1,10 @@
 # Deployment
 
-This page has moved into the repository's documentation, which is kept up to date with each release:
+This page has moved. For using Gleanvolt, see the user manual:
 
-- **[Install on Linux (recommended)](https://github.com/mpospisil/gleanvolt/blob/main/packaging/linux/README.md)**
-- **[Deploying to a Raspberry Pi from your computer (advanced)](https://github.com/mpospisil/gleanvolt/blob/main/deploy/README.md)**
+- **[Installation](https://mpospisil.github.io/gleanvolt/latest/en/installation/choosing/)**
+- **[Linux and Raspberry Pi](https://mpospisil.github.io/gleanvolt/latest/en/installation/linux/)**
 
-All topics: the [documentation index](https://github.com/mpospisil/gleanvolt/blob/main/README.md#documentation).
+The reference, in the repository:
+
+- [Deploying to a Raspberry Pi from your computer (advanced)](https://github.com/mpospisil/gleanvolt/blob/main/deploy/README.md)

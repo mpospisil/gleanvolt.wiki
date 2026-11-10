@@ -1,7 +1,9 @@
 # Troubleshooting
 
-This page has moved into the repository's documentation, which is kept up to date with each release:
+This page has moved. For using Gleanvolt, see the user manual:
 
-- **[Troubleshooting](https://github.com/mpospisil/gleanvolt/blob/main/docs/TROUBLESHOOTING.md)**
+- **[Troubleshooting and FAQ](https://mpospisil.github.io/gleanvolt/latest/en/troubleshooting/)**
 
-All topics: the [documentation index](https://github.com/mpospisil/gleanvolt/blob/main/README.md#documentation).
+The reference, in the repository:
+
+- [Troubleshooting](https://github.com/mpospisil/gleanvolt/blob/main/docs/TROUBLESHOOTING.md)

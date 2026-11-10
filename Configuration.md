@@ -1,8 +1,10 @@
 # Configuration
 
-This page has moved into the repository's documentation, which is kept up to date with each release:
+This page has moved. For using Gleanvolt, see the user manual:
 
-- **[Configuration](https://github.com/mpospisil/gleanvolt/blob/main/docs/CONFIGURATION.md)**
-- **[Web UI: setup mode and the wizard](https://github.com/mpospisil/gleanvolt/blob/main/docs/WEB_UI.md)**
+- **[The setup wizard](https://mpospisil.github.io/gleanvolt/latest/en/setting-up/setup-wizard/)**
+- **[The Settings page](https://mpospisil.github.io/gleanvolt/latest/en/setting-up/settings/)**
 
-All topics: the [documentation index](https://github.com/mpospisil/gleanvolt/blob/main/README.md#documentation).
+The reference, in the repository:
+
+- [Configuration](https://github.com/mpospisil/gleanvolt/blob/main/docs/CONFIGURATION.md)
