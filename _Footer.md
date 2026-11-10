@@ -1,1 +1,1 @@
-Runs entirely on your LAN · Full configuration reference in [README.md](https://github.com/mpospisil/gleanvolt/blob/main/README.md) · Pi preparation and backup in [deploy/README.md](https://github.com/mpospisil/gleanvolt/blob/main/deploy/README.md)
+Runs entirely on your LAN · The documentation is in the repository: [README](https://github.com/mpospisil/gleanvolt/blob/main/README.md) · [All topics](https://github.com/mpospisil/gleanvolt/blob/main/README.md#documentation)
